@@ -546,6 +546,15 @@
   let selTeam = LINK_T || (cfg.team === 'cvs' ? 'cvs' : (cfg.team === 'snack' ? 'snack' : ''));
   const TNAME = { snack: '스낵', cvs: '편의점' };
   if (LINK_T) { $('s-team').hidden = true; $('s-tl').textContent = '팀'; document.querySelector('#setup .name small').textContent = '이름과 휴대폰번호를 넣으면 됩니다'; $('s-tlock').hidden = false; $('s-tlock').innerHTML = TNAME[LINK_T] + ' 기사 로그인<small>' + (LINK_T === 'cvs' ? '편의점 배송 기사만 로그인돼요' : '스낵24 · 간식 배송 기사만 로그인돼요') + '</small>'; }
+  // 11/30 겸업 기사(예: 편의점 주간 + 스낵 야간): 팀이 고정돼 보여도 [다른 팀으로 로그인]으로 바꿀 수 있게
+  if (LINK_T) {
+    const sw = document.createElement('button'); sw.type = 'button'; sw.className = 'tmsw';
+    sw.setAttribute('style', 'display:block;margin:8px auto 0;padding:6px 12px;border:0;background:none;color:#9AA4B2;font-size:14px;text-decoration:underline');
+    sw.textContent = (LINK_T === 'cvs' ? '스낵' : '편의점') + ' 기사로 로그인하기 (겸업 기사)';
+    sw.onclick = () => { const to = LINK_T === 'cvs' ? 'snack' : 'cvs'; LINK_T = ''; try { localStorage.removeItem(LS + '-tl'); } catch (e) { /* noop */ }
+      $('s-tlock').hidden = true; $('s-team').hidden = false; $('s-tl').textContent = '팀 선택'; sw.remove(); selTeam = to; try { tmUi(); gdLinks(); } catch (e) { /* noop */ } };
+    $('s-tlock').after(sw);
+  }
   // 11/13 가이드 링크: 기기(안드로이드/아이폰) + 팀을 같이 넘김
   const gdTeam = () => (loggedIn() ? TEAM : selTeam) || '';
   // 11/30 운송사(지입) 안내 링크 ?j=1 → 위치 안내 없는 가이드. 로그인 뒤에는 서버 판정(cfg.locOff)이 기준
