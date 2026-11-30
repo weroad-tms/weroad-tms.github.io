@@ -761,7 +761,9 @@
   const MM = { ym: '' };
   const mmYm = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   const mmEsc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  function mmShift(n) { const [y, m] = MM.ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); if (mmYm(d) > mmYm(new Date())) return; MM.ym = mmYm(d); mmLoad(); }
+  // 11/30 정식 오픈(12/1): 그 전 달 기록은 보지 않음 (시범 기간) — 오픈 전에는 이번 달만
+  const OPEN_YM = '2026-12', mmMin = () => (mmYm(new Date()) < OPEN_YM ? mmYm(new Date()) : OPEN_YM);
+  function mmShift(n) { const [y, m] = MM.ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); if (mmYm(d) > mmYm(new Date()) || mmYm(d) < mmMin()) return; MM.ym = mmYm(d); mmLoad(); }
   $('mm-prev').onclick = () => mmShift(-1); $('mm-next').onclick = () => mmShift(1);
 
   // 편의점: 업무시작(센터에서 눌렀나) · 업무종료 · 점포별 사진 · 상품 누락(관리자 기록)
@@ -805,7 +807,7 @@
   async function mmLoad() {
     if (!MM.ym) MM.ym = mmYm(new Date());
     const [y, m] = MM.ym.split('-'); $('mm-ym').textContent = `${y}년 ${+m}월`;
-    $('mm-next').disabled = MM.ym >= mmYm(new Date());
+    $('mm-next').disabled = MM.ym >= mmYm(new Date()); $('mm-prev').disabled = MM.ym <= mmMin();
     if (CVS()) return mmCvs();
     let r; try { r = await rpc('my_month', { p_name: cfg.n, p_token: cfg.tok, p_ym: MM.ym }); } catch (e) { $('mm-body').innerHTML = `<div class="card msg">불러오지 못했어요: ${mmEsc(e.message)}</div>`; return; }
     const cs = (r && r.courses) || [], ev = (r && r.evals) || [];
@@ -908,7 +910,21 @@
     } catch (e) { /* 기본 문구 */ }
     return '';
   }
+  // 11/30 기사앱 공지 (정식 오픈 등) — 서버 drv_notice가 켜져 있으면 한 번 띄우고 [확인]하면 다시 안 띄움
+  let NTC_DONE = false;
+  async function ntcCheck() {
+    if (NTC_DONE || !loggedIn()) return; NTC_DONE = true;
+    let n = null; try { n = await rpc('drv_notice', {}); } catch (e) { return; }
+    if (!n || !n.title || !n.body) return;
+    const key = 'wr-ntc-' + (n.ver || n.title); try { if (localStorage.getItem(key)) return; } catch (e) { /* noop */ }
+    const ov = document.createElement('div');
+    ov.setAttribute('style', 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px');
+    ov.innerHTML = `<div style="background:#1E2026;color:#EDEFF1;border-radius:18px;max-width:420px;width:100%;padding:22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.5)"><div style="font-size:19px;font-weight:800;margin-bottom:12px">${mmEsc(n.title)}</div><div style="font-size:15px;line-height:1.6;white-space:pre-wrap;color:#C9CDD3">${mmEsc(n.body)}</div><button type="button" style="margin-top:18px;width:100%;padding:14px;border:0;border-radius:12px;background:#F6DF00;color:#121212;font-size:16px;font-weight:800">확인</button></div>`;
+    ov.querySelector('button').onclick = () => { try { localStorage.setItem(key, String(Date.now())); } catch (e) { /* noop */ } ov.remove(); };
+    document.body.appendChild(ov);
+  }
   function hmExtra() {
+    setTimeout(ntcCheck, 800);
     const team = CVS() ? 'cvs' : 'snack', ic = (t) => hmLbl(t).d;
     const q = isMaster() ? [] : hmQ(team).filter(([t]) => !tabBtn(t).hidden), fl = team === 'snack' && FL_ON(), fc = fl ? flCur() : '';
     $('hm-q').innerHTML = q.map(([t, l], i) => `<button type="button" data-hm="${t}" class="${fl ? (t === fc ? 'on' : flDone(t) ? 'dn' : '') : i === 0 ? 'on' : ''}">${team === 'snack' ? `<em class="hm-step">STEP ${i + 1}</em>` : ''}<span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="${l === '배송사진' ? 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z' : ic(t)}" stroke="#EDEFF1" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${l}</button>`).join('');
