@@ -543,14 +543,17 @@
   if (LINK_T) { $('s-team').hidden = true; $('s-tl').textContent = '팀'; document.querySelector('#setup .name small').textContent = '이름과 휴대폰번호를 넣으면 됩니다'; $('s-tlock').hidden = false; $('s-tlock').innerHTML = TNAME[LINK_T] + ' 기사 로그인<small>' + (LINK_T === 'cvs' ? '편의점 배송 기사만 로그인돼요' : '스낵24 · 간식 배송 기사만 로그인돼요') + '</small>'; }
   // 11/13 가이드 링크: 기기(안드로이드/아이폰) + 팀을 같이 넘김
   const gdTeam = () => (loggedIn() ? TEAM : selTeam) || '';
-  const gdLinks = () => document.querySelectorAll('a[href^="guide.html"]').forEach((a) => { const os = a.dataset.os || (/iPhone|iPad/i.test(navigator.userAgent) ? 'ios' : 'and'); const t = gdTeam(); a.href = 'guide.html?os=' + os + (t ? '&t=' + t : '') + (cfg.n ? '&n=' + encodeURIComponent(cfg.n) : ''); });
+  // 11/30 운송사(지입) 안내 링크 ?j=1 → 위치 안내 없는 가이드. 로그인 뒤에는 서버 판정(cfg.locOff)이 기준
+  try { if (q.get('j') === '1') localStorage.setItem(LS + '-j', '1'); else if (q.get('j') === '0') localStorage.removeItem(LS + '-j'); } catch (e) { /* noop */ }
+  const gdJ = () => { try { return loggedIn() ? !!cfg.locOff : localStorage.getItem(LS + '-j') === '1'; } catch (e) { return false; } };
+  const gdLinks = () => document.querySelectorAll('a[href^="guide.html"]').forEach((a) => { const os = a.dataset.os || (/iPhone|iPad/i.test(navigator.userAgent) ? 'ios' : 'and'); const t = gdTeam(); a.href = 'guide.html?os=' + os + (t ? '&t=' + t : '') + (gdJ() ? '&j=1' : '') + (cfg.n ? '&n=' + encodeURIComponent(cfg.n) : ''); });
   const tmUi = () => document.querySelectorAll('#s-team button').forEach((b) => b.classList.toggle('on', b.dataset.tm === selTeam));
   document.querySelectorAll('#s-team button').forEach((b) => { b.onclick = () => { selTeam = b.dataset.tm; tmUi(); gdLinks(); }; }); tmUi(); gdLinks();
   if (!loggedIn()) { $('setup').hidden = false; }
   else { $('main').hidden = false; $('nm').firstChild.textContent = cfg.n; $('nm2').firstChild.textContent = cfg.n; if (isMaster()) { document.querySelector('.tabs button[data-tab=loc]').hidden = true; $('nm2').lastElementChild.textContent = '관리자 계정 — 어떤 차량이든 대신 기록할 수 있어요'; } }
   // 11/6 위치 수집 동의 (한 번) — 동의 기록은 위치 서버에도 남김
   const AGREE_VER = '2026-11-21';   // 11/21 운송사 제공·쓰지 않는 용도·철회 방법 추가 → 다시 동의 받음
-  if (loggedIn() && !isMaster() && cfg.agree !== AGREE_VER && !cfg.noAgree) $('agree').hidden = false;
+  if (loggedIn() && !isMaster() && cfg.agree !== AGREE_VER && !cfg.noAgree && !cfg.locOff) $('agree').hidden = false;
   $('ag-ok').onclick = async () => {
     $('ag-ok').disabled = true;
     try { await rpc('driver_consent', { p_name: cfg.n, p_token: cfg.tok, p_ver: AGREE_VER, p_ok: true }); } catch (e) { /* 기록 실패해도 진행 · 다음에 다시 기록 */ }
@@ -571,7 +574,23 @@
     if (c.ok && c.ver === AGREE_VER && cfg.agree !== AGREE_VER) { cfg.agree = AGREE_VER; delete cfg.noAgree; localStorage.setItem(LS, JSON.stringify(cfg)); $('agree').hidden = true; }
     else if (!c.ok && !cfg.noAgree) { cfg.noAgree = true; delete cfg.agree; localStorage.setItem(LS, JSON.stringify(cfg)); const t = document.querySelector('.tabs button[data-tab=loc]'); if (t) t.hidden = true; }
   }).catch(() => { /* noop */ }), 0);
-  const locAgreed = () => isMaster() || cfg.agree === AGREE_VER;
+  const locAgreed = () => isMaster() || (cfg.agree === AGREE_VER && !cfg.locOff);
+  // 11/30 지입 기사는 위치기반서비스사업 신고 전까지 위치 기능 없음 (서버 my_loc_policy · _loc_jiip 기준, 서버도 저장 안 함)
+    function locOffUi() {   // 운행 시작·종료 기록은 그대로, 위치 관련 표시·안내만 숨김
+    if (!cfg.locOff) return;
+    $('agree').hidden = true; try { $('hm-loc').hidden = true; } catch (e) { /* noop */ }
+    try { $('sub').textContent = '운행을 시작할 때 · 마칠 때 한 번씩 눌러 주세요'; $('st').hidden = true; $('a-last').parentElement.hidden = true; $('a-app').parentElement.hidden = true;
+      document.querySelectorAll('#t-loc .dg li span').forEach((x) => { if (x.id) return; x.innerHTML = x.innerHTML.replace('[운행 시작] 누르면 위치는 앱이 알아서 보내요', '[운행 시작] 누르기').replace(' (위치 전송 꺼짐)', ''); }); } catch (e) { /* noop */ }
+    try { document.querySelectorAll('#t-cw .card.msg').forEach((x) => { x.innerHTML = x.innerHTML.replace('업무시작을 누르면 위치 전송이 켜지고, 업무종료를 누르면 꺼져요.', '업무를 시작할 때 업무시작, 마치면 업무종료를 눌러 주세요.'); }); } catch (e) { /* noop */ }
+  }
+  locOffUi();
+  if (loggedIn() && !isMaster()) setTimeout(() => rpc('my_loc_policy', { p_name: cfg.n, p_token: cfg.tok }).then((p) => {
+    if (!p) return; const off = !!p.off;
+    if (off === !!cfg.locOff) return;
+    if (off) { cfg.locOff = true; if (APP) { try { window.WeRoadApp.stop(); } catch (e) { /* noop */ } } try { if (on) stop(); } catch (e) { /* noop */ } try { localStorage.setItem(LS + '-on', '0'); } catch (e) { /* noop */ } }
+    else delete cfg.locOff;
+    localStorage.setItem(LS, JSON.stringify(cfg)); location.reload();
+  }).catch(() => { /* noop */ }), 0);
   function agOpen() {
     const st = $('ag-st'); st.hidden = false;
     st.textContent = cfg.agree === AGREE_VER ? '현재 상태: 동의함' : (cfg.noAgree ? '현재 상태: 동의하지 않음 (위치를 보내지 않습니다)' : '현재 상태: 아직 동의하지 않음');
@@ -714,7 +733,7 @@
 
 
   // 11/20 앱 안 업데이트: 서버의 새 index.html 빌드 번호가 다르면 [업데이트] 버튼 → 새로 불러오기 (홈 화면에 다시 추가할 필요 없음)
-  const BUILD = '20261127-1';
+  const BUILD = '20261130-2';
   try { document.getElementById('ver').textContent = 'v' + BUILD.slice(2, 8) + '-' + BUILD.split('-')[1]; } catch (e) {}
   async function updCheck() {
     try {
@@ -813,7 +832,7 @@
   const carGet = () => { try { const k = localStorage.getItem('wr-car'); return (CARS[k] || k === '레전드') && (isMaster() || carOpen(k)) ? k : '화이트'; } catch (e) { return '화이트'; } };
   function hmLbl(t) {
     const ic = { list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', work: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', pin: 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', box: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8', cam: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', flag: 'M5 21V4h11l-2 4 2 4H5', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z' };
-    const m = { cs: ['실적표', '거래처 · 매출 · 주류확인', 'list'], cw: ['업무', '업무시작 · 배송완료사진 · 업무종료', 'work'], sh: ['실적표', (() => { try { return FL_ON() ? '거래처 · 주소 · 매출' : shDmOn() ? '거래처 · 매출 · 출발 · 배송 사진' : '거래처 · 주소 · 매출'; } catch (e) { return '거래처 · 주소 · 매출'; } })(), 'list'], loc: ['운행 시작', '위치 전송 켜기 · 끄기', 'pin'], lc: ['상차', '로케이션 · 상차 체크', 'box'], dl: [(() => { try { return FL_ON() ? '배송' : shDmOn() ? '작업 · 사진' : '배송'; } catch (e) { return '배송'; } })(), (() => { try { return FL_ON() ? '출발 전 확인 · 출발 · 작업 · 사진' : '출발 · 도착 · 배송 사진'; } catch (e) { return '출발 · 도착 · 배송 사진'; } })(), 'cam'], rec: ['퇴근', (() => { try { return FL_ON() ? (isCorp() ? '운행 종료 · 계기판 km · 주유 금액' : '운행 종료') : '계기판 km · 주유 금액'; } catch (e) { return '계기판 km · 주유 금액'; } })(), 'flag'], mm: ['내 운행 기록', '완료 배송 · 고객 칭찬 · 고객 의견', 'star'] }[t] || [t, '', 'list'];
+    const m = { cs: ['실적표', '거래처 · 매출 · 주류확인', 'list'], cw: ['업무', '업무시작 · 배송완료사진 · 업무종료', 'work'], sh: ['실적표', (() => { try { return FL_ON() ? '거래처 · 주소 · 매출' : shDmOn() ? '거래처 · 매출 · 출발 · 배송 사진' : '거래처 · 주소 · 매출'; } catch (e) { return '거래처 · 주소 · 매출'; } })(), 'list'], loc: ['운행 시작', cfg.locOff ? '운행 시작 · 운행 종료' : '위치 전송 켜기 · 끄기', 'pin'], lc: ['상차', '로케이션 · 상차 체크', 'box'], dl: [(() => { try { return FL_ON() ? '배송' : shDmOn() ? '작업 · 사진' : '배송'; } catch (e) { return '배송'; } })(), (() => { try { return FL_ON() ? '출발 전 확인 · 출발 · 작업 · 사진' : '출발 · 도착 · 배송 사진'; } catch (e) { return '출발 · 도착 · 배송 사진'; } })(), 'cam'], rec: ['퇴근', (() => { try { return FL_ON() ? (isCorp() ? '운행 종료 · 계기판 km · 주유 금액' : '운행 종료') : '계기판 km · 주유 금액'; } catch (e) { return '계기판 km · 주유 금액'; } })(), 'flag'], mm: ['내 운행 기록', '완료 배송 · 고객 칭찬 · 고객 의견', 'star'] }[t] || [t, '', 'list'];
     return { t: m[0], s: m[1], d: ic[m[2]] };
   }
   const hmWant = () => { try { return sessionStorage.getItem('wr-hm') !== '0'; } catch (e) { return true; } };
@@ -827,7 +846,11 @@
   }
   function hmStat() {
     let on = false, txt = '';
-    if (CVS()) { txt = '위치 전송 ' + ($('cw-l').textContent || '—'); on = /켜|중/.test(txt); }
+    if (cfg.locOff && !isMaster()) {   // 11/30 지입: 위치 대신 운행 상태
+      if (CVS()) { const w = ((CS && CS.j) || {}).work || {}; on = !!w.start_at && !w.end_at; txt = w.end_at ? '업무종료' : w.start_at ? '업무 중' : '업무시작 전'; }
+      else { const att = (A && A.st && A.st.att) || {}; on = !!att.in_at && !att.out_at; txt = att.out_at ? '운행 종료' : att.in_at ? '운행 중' : '운행 시작 전'; }
+    }
+    else if (CVS()) { txt = '위치 전송 ' + ($('cw-l').textContent || '—'); on = /켜|중/.test(txt); }
     else { on = !!($('st') && $('st').classList.contains('on')); txt = ($('stt') || {}).textContent || ''; }
     $('hm-st').classList.toggle('on', on); $('hm-stt').textContent = txt || '—';
   }
@@ -868,6 +891,7 @@
   function hmLive(t) {   // 메뉴 밑 작은 글씨를 그날 숫자로
     try {
       const D = hmDayData();
+      if (t === 'loc' && cfg.locOff) { const att = (A && A.st && A.st.att) || {}; return att.out_at ? '운행 종료 ✓' : att.in_at ? '운행 중 · 시작 ' + hm(att.in_at) : '운행 시작 전'; }
       if (t === 'loc' || (t === 'cw' && false)) return (document.getElementById('stt') || {}).textContent || '';
       if (!D) return '';
       if (t === 'sh') return `${D.n}곳 · ${hmW(D.amt)}원${FL_ON() ? (flGet('sh') ? ' · 확인함 ✓' : '') : shDmOn() ? ' · 출발·배송 사진' : ''}`;
@@ -1450,7 +1474,7 @@
     try { pdUi(); } catch (e) { /* 소모품 카드는 나중에 */ }
     if (CVS()) { setTimeout(() => csApply(first), 0); return; }   // 편의점 팀 화면 (아래 모듈이 다 읽힌 뒤)
     const corp = isCorp();
-    tabBtn('rec').hidden = !corp; $('dg-rec').hidden = !corp; tabBtn('mm').hidden = isMaster(); tabBtn('loc').hidden = isMaster(); tabBtn('dl').hidden = isMaster() || (shDmOn() && !FL_ON()); try { $('dl-bar').hidden = shDmOn(); } catch (e) {} tabBtn('sh').hidden = isMaster(); if (FL_ON()) tabBtn('rec').hidden = false;
+    tabBtn('rec').hidden = !corp; $('dg-rec').hidden = !corp; tabBtn('mm').hidden = isMaster(); tabBtn('loc').hidden = isMaster() || (!!cfg.noAgree && !cfg.locOff); tabBtn('dl').hidden = isMaster() || (shDmOn() && !FL_ON()); try { $('dl-bar').hidden = shDmOn(); } catch (e) {} tabBtn('sh').hidden = isMaster(); if (FL_ON()) tabBtn('rec').hidden = false;
     try { localStorage.setItem(LS + '-type', corp ? 'corp' : 'jiip'); } catch (e) { /* noop */ }
     const cur = document.querySelector('.tabs button.on');
     if (first) { let t = ''; try { t = sessionStorage.getItem('wr-tab') || ''; } catch (e) { /* noop */ } if (!t || tabBtn(t).hidden) t = isMaster() ? 'lc' : (localStorage.getItem(LS + '-on') === '1') ? 'lc' : (!corp || new Date().getHours() < 14) ? 'sh' : 'rec'; hmKeep = hmWant(); showTab(t); hmKeep = false; if (hmWant()) goHome(); }
@@ -1564,7 +1588,8 @@
     $('a-out').hidden = isCorp() || !att.in_at; $('a-out').textContent = att.out_at ? '운행 종료 ' + hm(att.out_at) : '운행 종료';
     try { flRecUi(); } catch (e) { /* noop */ }
     $('tmp-help').hidden = APP; $('tc-help').hidden = APP || IS_ANDROID; $('app-help').hidden = !APP; $('apk-help').hidden = APP || !IS_ANDROID;
-    if (!good && !APP && !IS_ANDROID) $('tc-help').open = true;
+    if (!good && !APP && !IS_ANDROID && !cfg.locOff) $('tc-help').open = true;
+    if (cfg.locOff) { ['tmp-help', 'tc-help', 'app-help', 'apk-help'].forEach((k) => { const e = $(k); if (e) e.hidden = true; }); $('st').hidden = true; return; }
     $('tc-id').textContent = cfg.n || '—'; $('tc-url').textContent = TRACCAR_URL;
     if (APP) {
       const a = A.app || {};
@@ -1576,7 +1601,8 @@
     }
   }
   window.onWeRoadApp = (st) => { A.app = st || {}; aUi(); };
-  if (APP) { try { A.app = JSON.parse(window.WeRoadApp.status() || '{}'); if (cfg.n && window.WeRoadApp.setAuth && cfg.tok) window.WeRoadApp.setAuth(cfg.n, cfg.tok); else if (cfg.n && A.app.driver !== cfg.n) window.WeRoadApp.setDriver(cfg.n); if (loggedIn() && !A.app.fine && !sessionStorage.getItem('wr-prep')) { sessionStorage.setItem('wr-prep', '1'); if (window.WeRoadApp.prepare) setTimeout(() => window.WeRoadApp.prepare(), 600); } } catch (e) { /* noop */ } }
+  if (APP && cfg.locOff) { try { window.WeRoadApp.stop(); } catch (e) { /* noop */ } }   // 11/30 지입: 앱 위치 서비스가 켜져 있으면 끔
+  if (APP) { try { A.app = JSON.parse(window.WeRoadApp.status() || '{}'); if (cfg.n && window.WeRoadApp.setAuth && cfg.tok) window.WeRoadApp.setAuth(cfg.n, cfg.tok); else if (cfg.n && A.app.driver !== cfg.n) window.WeRoadApp.setDriver(cfg.n); if (loggedIn() && !A.app.fine && !cfg.locOff && !sessionStorage.getItem('wr-prep')) { sessionStorage.setItem('wr-prep', '1'); if (window.WeRoadApp.prepare) setTimeout(() => window.WeRoadApp.prepare(), 600); } } catch (e) { /* noop */ } }
   try { if (APP && window.WeRoadApp.version && window.WeRoadApp.version() < '1.3') $('app-old').hidden = false; } catch (e) { /* noop */ }   // 11/17 예전 앱(1.2) 안내
   $('app-batt').onclick = () => { try { window.WeRoadApp.battery(); } catch (e) { /* noop */ } };
   $('app-perm').onclick = () => { try { window.WeRoadApp.openSettings(); } catch (e) { /* noop */ } };
@@ -1585,13 +1611,13 @@
   $('a-in').onclick = async () => {
     const ok = $('a-ok'), w = $('a-warn'); ok.hidden = true; w.hidden = true; $('a-in').disabled = true;
     if (APP && locAgreed()) { try { if (window.WeRoadApp.setAuth && cfg.tok) window.WeRoadApp.setAuth(cfg.n, cfg.tok); else window.WeRoadApp.setDriver(cfg.n); window.WeRoadApp.start(); } catch (e) { /* noop */ } }
-    try { const r = await punch('in'); await aLoad(); if (r && r.in_at) A.st = { ...(A.st || {}), att: r }; ok.hidden = false; ok.innerHTML = `<b>운행 시작 ${hm((A.st.att || {}).in_at)}</b> — 안전 운행하세요!` + ((A.st.last_age_min != null && A.st.last_age_min <= 10) ? '' : '<br>위치 앱이 아직 안 보내고 있어요. 아래 안내대로 켜 주세요.') + (FL_ON() && flCur() && flCur() !== 'loc' ? `<br>잠시 뒤 ${esc(hmLbl(flCur()).t)} 화면으로 넘어가요` : ''); aPlace(0); flGo('loc'); }
+    try { const r = await punch('in'); await aLoad(); if (r && r.in_at) A.st = { ...(A.st || {}), att: r }; ok.hidden = false; ok.innerHTML = `<b>운행 시작 ${hm((A.st.att || {}).in_at)}</b> — 안전 운행하세요!` + ((cfg.locOff || (A.st.last_age_min != null && A.st.last_age_min <= 10)) ? '' : '<br>위치 앱이 아직 안 보내고 있어요. 아래 안내대로 켜 주세요.') + (FL_ON() && flCur() && flCur() !== 'loc' ? `<br>잠시 뒤 ${esc(hmLbl(flCur()).t)} 화면으로 넘어가요` : ''); aPlace(0); flGo('loc'); }
     catch (e) { w.hidden = false; w.textContent = '운행 시작 실패: ' + e.message; }
     $('a-in').disabled = false; aUi();
   };
   // 11/26 운행 시작 위치 알림 (막지 않음): 센터(진우리·궁평리) 300m 밖에서 눌렀으면 알림만 — 위치가 아직 없으면 20초·60초 뒤 다시 확인
   async function aPlace(n) {
-    if (isMaster()) return;
+    if (isMaster() || cfg.locOff) return;
     let p = null; try { p = await rpc('my_start_place', { p_name: cfg.n, p_token: cfg.tok, p_team: TEAM }); } catch (e) { return; }
     if (!p) return;
     if (p.place === 'nogps' && n < 2) { setTimeout(() => aPlace(n + 1), n ? 60000 : 20000); return; }
@@ -1603,7 +1629,7 @@
     const ok = $('a-ok'), w = $('a-warn'); ok.hidden = true; w.hidden = true;
     if (((A.st || {}).att || {}).out_at && !confirm('이미 운행 종료됐어요. 종료 시각을 지금으로 바꿀까요?')) return;
     $('a-out').disabled = true;
-    try { await punch('out'); if (APP) { try { window.WeRoadApp.stop(); } catch (e) { /* noop */ } } await aLoad(); ok.hidden = false; ok.innerHTML = `<b>운행 종료 ${hm(((A.st || {}).att || {}).out_at)}</b> — 오늘도 수고하셨어요! 위치 전송도 꺼졌어요.`; }
+    try { await punch('out'); if (APP) { try { window.WeRoadApp.stop(); } catch (e) { /* noop */ } } await aLoad(); ok.hidden = false; ok.innerHTML = `<b>운행 종료 ${hm(((A.st || {}).att || {}).out_at)}</b> — 오늘도 수고하셨어요!${cfg.locOff ? '' : ' 위치 전송도 꺼졌어요.'}`; }
     catch (e) { w.hidden = false; w.textContent = '운행 종료 실패: ' + e.message; }
     $('a-out').disabled = false; aUi();
   };
@@ -1614,7 +1640,7 @@
       $('r-end').hidden = !fl || isCorp();   // 정직원은 [퇴근 기록 저장]이 운행 종료까지 같이 함
       if (!$('r-save').disabled) $('r-save').textContent = fl && isCorp() ? '퇴근 기록 저장 · 운행 종료' : '퇴근 기록 저장';
       document.querySelectorAll('#t-rec > .card.f, #r-save, #t-rec > .card:not(#r-end):not(#r-ok):not(#r-warn)').forEach((e) => { if (fl && !isCorp()) e.hidden = true; else if (e.id !== 'r-ok' && e.id !== 'r-warn') e.hidden = false; });
-      if (fl && !isCorp()) { $('r-out').hidden = !!att.out_at || !att.in_at; $('r-end-s').textContent = att.out_at ? '오늘 운행을 마쳤어요' : att.in_at ? '오늘 배송을 다 마쳤으면 눌러 주세요 · 위치 전송이 꺼져요' : '운행 시작을 아직 안 눌렀어요';
+      if (fl && !isCorp()) { $('r-out').hidden = !!att.out_at || !att.in_at; $('r-end-s').textContent = att.out_at ? '오늘 운행을 마쳤어요' : att.in_at ? '오늘 배송을 다 마쳤으면 눌러 주세요' + (cfg.locOff ? '' : ' · 위치 전송이 꺼져요') : '운행 시작을 아직 안 눌렀어요';
         $('r-end-ok').hidden = !att.out_at; if (att.out_at) $('r-end-ok').textContent = `✓ 운행 종료 ${hm(att.out_at)} — 오늘도 수고하셨어요!`; }
     } catch (e) { /* noop */ }
   }
@@ -2096,7 +2122,7 @@
     // 업무 탭
     const w = (j && j.work) || {}, need = sts.filter((x) => !x.carry), got = need.filter((x) => csPhotos(x.c).length).length;
     $('cw-s').textContent = csHm(w.start_at); $('cw-e').textContent = csHm(w.end_at); $('cw-p').textContent = need.length ? `${got}/${need.length}` : '—';
-    $('cw-l').textContent = APP ? (((A || {}).app || {}).running ? '켜짐' : '꺼짐') : (on ? '켜짐 (이 화면)' : '꺼짐');
+    $('cw-l').textContent = APP ? (((A || {}).app || {}).running ? '켜짐' : '꺼짐') : (on ? '켜짐 (이 화면)' : '꺼짐'); if (cfg.locOff) $('cw-l').parentElement.hidden = true;
     $('cw-start').textContent = w.start_at ? `업무시작 ${csHm(w.start_at)} ✓` : '업무시작'; $('cw-start').disabled = !!w.start_at && !w.end_at && false;
     $('cw-end').textContent = w.end_at ? `업무종료 ${csHm(w.end_at)} ✓ (다시 누르면 시각·특이사항 고침)` : '업무종료';
     if (w.note && document.activeElement !== $('cw-note') && !CS.noteTouched) $('cw-note').value = w.note;
@@ -2291,7 +2317,7 @@
     if (w.end_at && !confirm('이미 업무종료했어요. 종료 시각과 특이사항을 지금 것으로 고칠까요?')) return;
     $('cw-end').disabled = true;
     try { const r = await csWork('end'); CS.noteTouched = false; if (APP) { try { window.WeRoadApp.stop(); } catch (e) { /* noop */ } } if (on) stop();
-      $('cw-ok').hidden = false; $('cw-ok').innerHTML = `<b>업무종료 ${csHm(r.end_at)}</b> — 오늘도 수고하셨어요! 위치 전송도 꺼졌어요.${csWefun() ? '<br>퇴근 탭에서 계기판 km도 적어 주세요.' : ''}`; } catch (e) { /* 위에 표시 */ }
+      $('cw-ok').hidden = false; $('cw-ok').innerHTML = `<b>업무종료 ${csHm(r.end_at)}</b> — 오늘도 수고하셨어요!${cfg.locOff ? '' : ' 위치 전송도 꺼졌어요.'}${csWefun() ? '<br>퇴근 탭에서 계기판 km도 적어 주세요.' : ''}`; } catch (e) { /* 위에 표시 */ }
     $('cw-end').disabled = false; csUi();
   };
   $('cs-prev').onclick = () => { CS.d = addDay(CS.d, -1); csLoad(true); };
