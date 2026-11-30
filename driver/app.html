@@ -1210,11 +1210,46 @@
     } catch (e) { alert((e.message || '저장이 안 됐어요') + '\n\n계속 안 되면 [구 버전화면]에서 이어서 진행해 주세요.'); }
     finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = old; } }
   }
+  // 11/30 진열 전·후 같은 사진 막기 — 사진을 아주 작게(17×16) 줄인 밝기 차이로 지문(256칸)을 만들어 비교. 다시 저장·압축한 같은 사진도 걸러냄
+  const PH_PAIR = { AFTER_DISPLAY: 'BEFORE_DISPLAY', AFTER_COFFEE: 'BEFORE_COFFEE' };
+  async function phHash(src) {
+    let im;
+    if (src instanceof Blob) im = await createImageBitmap(src);
+    else { im = new Image(); im.crossOrigin = 'anonymous'; await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = src; }); }
+    const w = 17, h = 16, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data, L = (p) => d[p] * 0.299 + d[p + 1] * 0.587 + d[p + 2] * 0.114; let s = '';
+    for (let y = 0; y < h; y++) for (let i = 0; i < w - 1; i++) { const p = (y * w + i) * 4; s += L(p) > L(p + 4) ? '1' : '0'; }
+    return s;
+  }
+  const phDist = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; return n; };
+  const phGet = () => { try { const o = JSON.parse(localStorage.getItem('wr-ph') || '{}') || {}; const t = Date.now(); for (const k of Object.keys(o)) if (!o[k] || t - (o[k].at || 0) > 3 * 864e5) delete o[k]; return o; } catch (e) { return {}; } };
+  function phPut(id, ty, hs) { if (!hs.length) return; const o = phGet(), k = id + '|' + ty, cur = (o[k] && o[k].h) || []; o[k] = { at: Date.now(), h: [...cur, ...hs].slice(-20) }; try { localStorage.setItem('wr-ph', JSON.stringify(o)); } catch (e) { /* noop */ } }
+  async function phBefore(W, bty) {   // 이 거래처 진열 전 사진 지문: 이 폰에서 올린 것 + 서버에 저장된 것(읽을 수 있을 때만)
+    if (W.bh && W.bh.ty === bty) return W.bh.h;
+    const h = [...(((phGet()[W.id + '|' + bty]) || {}).h || [])];
+    try { const T = (await dmGet(`schedules/details/${W.id}/tasks`)) || {}, sv = Array.isArray(T[DM_DONE[bty]]) ? T[DM_DONE[bty]] : [];
+      for (const x of sv.slice(0, 10)) { const u = x.web || x.url || x.imageUrl || x.uri || (x.image && x.image.uri) || x.path || ''; if (u) try { h.push(await phHash(u)); } catch (e) { /* 서버 사진을 못 읽으면 이 폰 기록만 */ } } } catch (e) { /* noop */ }
+    W.bh = { ty: bty, h }; return h;
+  }
   async function dmWkFiles(files) {
     const W = DM.wk; if (!W || !W.imgs) return;
-    const fs = [...files].slice(0, DM_MAXIMG - W.imgs.length); if (fs.length < files.length) alert(`사진은 ${DM_MAXIMG}장까지 올릴 수 있어요`);
+    const ty = (W.steps && W.steps[W.idx] && W.steps[W.idx][1]) || '', bty = PH_PAIR[ty];
+    let fs = [...files].slice(0, DM_MAXIMG - W.imgs.length); if (fs.length < files.length) alert(`사진은 ${DM_MAXIMG}장까지 올릴 수 있어요`);
+    const hs = await Promise.all(fs.map((f) => phHash(f).catch(() => '')));
+    if (bty) {   // 진열 후(또는 청소 후) 단계: 진열 전 사진과 같은 사진은 올리지 않음
+      const bh = await phBefore(W, bty), same = fs.filter((f, i) => hs[i] && bh.some((b) => b && b.length === hs[i].length && phDist(b, hs[i]) <= 12));
+      if (same.length) {
+        alert(bty === 'BEFORE_DISPLAY'
+          ? '진열 전 사진과 같은 사진이에요. 같은 사진은 올릴 수 없어요.\n\n적재배송이신가요? 그럼 진열 전에는 빈 공간 사진, 진열 후에는 상품을 놓아 주시고 사진을 등록해 주세요.'
+          : '청소 전 사진과 같은 사진이에요. 같은 사진은 올릴 수 없어요.\n\n청소를 마친 뒤 모습을 새로 찍어 등록해 주세요.');
+        const keep = fs.map((f, i) => (same.includes(f) ? -1 : i)).filter((i) => i >= 0);
+        fs = keep.map((i) => fs[i]); hs.splice(0, hs.length, ...keep.map((i) => hs[i]));
+        if (!fs.length) return dmUi();
+      }
+    }
     await Promise.all(fs.map(async (f, i) => { const e = { url: URL.createObjectURL(f), st: 'up' }; W.imgs.push(e); dmUi();
-      try { e.r = await dmUp(f, i); e.st = 'ok'; } catch (er) { e.st = 'err'; e.msg = er.message; } if (DM.wk === W) dmUi(); }));
+      try { e.r = await dmUp(f, i); e.st = 'ok'; if (hs[i] && ty) phPut(W.id, ty, [hs[i]]); } catch (er) { e.st = 'err'; e.msg = er.message; } if (DM.wk === W) dmUi(); }));
   }
   // 재고조사: USB 바코드 스캐너(키보드처럼 숫자+Enter 입력) 기준
   //  · Enter 가 오면 칸을 바로 비우고 대기열에 넣음 → 빨리 연달아 찍어도 안 섞임
