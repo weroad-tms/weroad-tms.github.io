@@ -927,9 +927,12 @@
     if (!n || !n.title || !n.body) return;
     const key = 'wr-ntc-' + (n.ver || n.title); try { if (localStorage.getItem(key)) return; } catch (e) { /* noop */ }
     const ov = document.createElement('div');
-    ov.setAttribute('style', 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px');
-    ov.innerHTML = `<div style="background:#1E2026;color:#EDEFF1;border-radius:18px;max-width:420px;width:100%;padding:22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.5)"><div style="font-size:19px;font-weight:800;margin-bottom:12px">${mmEsc(n.title)}</div><div style="font-size:15px;line-height:1.6;white-space:pre-wrap;color:#C9CDD3">${mmEsc(n.body)}</div><button type="button" style="margin-top:18px;width:100%;padding:14px;border:0;border-radius:12px;background:#F6DF00;color:#121212;font-size:16px;font-weight:800">확인</button></div>`;
-    ov.querySelector('button').onclick = () => { try { localStorage.setItem(key, String(Date.now())); } catch (e) { /* noop */ } ov.remove(); };
+    // 12/1 글자 크기를 크게 쓰는 폰에서 내용이 화면보다 길어 [확인]이 화면 밖으로 밀려 멈추던 문제 → 상자 높이를 화면 안으로 제한, 본문만 스크롤, [확인]·× 항상 보이게, 바깥 눌러도 닫힘
+    ov.setAttribute('style', 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px');
+    ov.innerHTML = `<div class="ntc-box" style="position:relative;background:#1E2026;color:#EDEFF1;border-radius:18px;max-width:420px;width:100%;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;padding:18px 18px 14px;box-shadow:0 10px 40px rgba(0,0,0,.5)"><button type="button" class="ntc-x" aria-label="닫기" style="position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;border-radius:20px;background:transparent;color:#9AA0A8;font-size:24px;line-height:1">×</button><div style="font-size:18px;font-weight:800;margin:0 36px 10px 0;flex:none">${mmEsc(n.title)}</div><div style="font-size:15px;line-height:1.55;white-space:pre-wrap;color:#C9CDD3;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0">${mmEsc(n.body)}</div><button type="button" class="ntc-ok" style="flex:none;margin-top:12px;width:100%;padding:14px;border:0;border-radius:12px;background:#F6DF00;color:#121212;font-size:16px;font-weight:800">확인</button></div>`;
+    const close = () => { try { localStorage.setItem(key, String(Date.now())); } catch (e) { /* noop */ } ov.remove(); };
+    ov.querySelector('.ntc-ok').onclick = close; ov.querySelector('.ntc-x').onclick = close;
+    ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
     document.body.appendChild(ov);
   }
   function hmExtra() {
