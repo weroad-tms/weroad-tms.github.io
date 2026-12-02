@@ -1653,7 +1653,7 @@
     $('stt').textContent = good ? '위치 앱 정상 수신 중' : age == null ? '위치 앱 설정이 필요해요 (아래 안내)' : '위치가 ' + $('a-last').textContent + ' 이후 안 와요 — 앱 켜져 있는지 확인';
     $('st').classList.toggle('on', good);
     $('a-in').textContent = att.in_at ? '운행 시작 ' + hm(att.in_at) + ' · 다시 누르면 시각 유지' : '운행 시작';
-    $('a-out').hidden = isCorp() || !att.in_at; $('a-out').textContent = att.out_at ? '운행 종료 ' + hm(att.out_at) : '운행 종료';
+    $('a-out').hidden = isCorp() || !att.in_at || FL_ON();   // 12/2: 새 흐름에선 운행 종료는 퇴근 탭에서만 $('a-out').textContent = att.out_at ? '운행 종료 ' + hm(att.out_at) : '운행 종료';
     try { flRecUi(); } catch (e) { /* noop */ }
     $('tmp-help').hidden = APP; $('tc-help').hidden = APP || IS_ANDROID; $('app-help').hidden = !APP; $('apk-help').hidden = APP || !IS_ANDROID;
     if (!good && !APP && !IS_ANDROID && !cfg.locOff) $('tc-help').open = true;
@@ -1679,7 +1679,7 @@
   $('a-in').onclick = async () => {
     const ok = $('a-ok'), w = $('a-warn'); ok.hidden = true; w.hidden = true; $('a-in').disabled = true;
     if (APP && locAgreed()) { try { if (window.WeRoadApp.setAuth && cfg.tok) window.WeRoadApp.setAuth(cfg.n, cfg.tok); else window.WeRoadApp.setDriver(cfg.n); window.WeRoadApp.start(); } catch (e) { /* noop */ } }
-    try { const r = await punch('in'); await aLoad(); if (r && r.in_at) A.st = { ...(A.st || {}), att: r }; ok.hidden = false; ok.innerHTML = `<b>운행 시작 ${hm((A.st.att || {}).in_at)}</b> — 안전 운행하세요!` + ((cfg.locOff || (A.st.last_age_min != null && A.st.last_age_min <= 10)) ? '' : '<br>위치 앱이 아직 안 보내고 있어요. 아래 안내대로 켜 주세요.') + (FL_ON() && flCur() && flCur() !== 'loc' ? `<br>잠시 뒤 ${esc(hmLbl(flCur()).t)} 화면으로 넘어가요` : ''); aPlace(0); flGo('loc'); }
+    try { const r = await punch('in'); await aLoad(); if (r && r.in_at) A.st = { ...(A.st || {}), att: r }; ok.hidden = false; ok.innerHTML = `<b>운행 시작 ${hm((A.st.att || {}).in_at)}</b> — 안전 운행하세요!` + ((cfg.locOff || (A.st.last_age_min != null && A.st.last_age_min <= 10)) ? '' : '<br>위치 앱이 아직 안 보내고 있어요. 아래 안내대로 켜 주세요.') + (FL_ON() && flNext('loc') && flNext('loc') !== 'loc' ? `<br>잠시 뒤 ${esc(hmLbl(flNext('loc')).t)} 화면으로 넘어가요` : ''); aPlace(0); flGo('loc'); }
     catch (e) { w.hidden = false; w.textContent = '운행 시작 실패: ' + e.message; }
     $('a-in').disabled = false; aUi();
   };
@@ -1833,8 +1833,10 @@
     return false;
   }
   function flCur() { const st = flSteps(); return st.find((t) => !flDone(t)) || ''; }
+  // 12/2: 단계를 끝내면 뒤쪽 단계로 먼저 (실적표 [확인했어요]를 안 눌렀어도 운행 시작 → 상차). 뒤에 남은 게 없을 때만 앞 단계로
+  function flNext(from) { const st = flSteps(), i = st.indexOf(from); return (i >= 0 && st.slice(i + 1).find((t) => !flDone(t))) || flCur(); }
   function flGo(from) {   // 지금 단계를 끝냈으면 다음 할 단계로 (조금 기다렸다가 넘어감)
-    if (!FL_ON()) return; const nx = flCur(); if (!nx || nx === from) return;
+    if (!FL_ON()) return; const nx = flNext(from); if (!nx || nx === from) return;
     setTimeout(() => { const on = document.querySelector('.tabs button.on'); if (document.body.classList.contains('hm') || !on || on.dataset.tab === from) showTab(nx); }, 1300);
   }
   function shDmOn() { try { return !isMaster() && !CVS() && !!cfg.ph && dmOn(); } catch (e) { return false; } }   // 함수 선언: 위쪽 applyType에서 먼저 불려도 안전
