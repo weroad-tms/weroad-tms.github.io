@@ -100,6 +100,7 @@
   .lc{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:12px 14px;margin-bottom:10px}
   .lc.done{opacity:.55}
   .lc-h{display:flex;align-items:center;gap:8px}
+  #lc-rev{width:auto;padding:0 12px;font-weight:800}#lc-rev.on{background:#F6DF00;color:#121212}
   .lc-h .sq{min-width:30px;height:30px;border-radius:9px;background:#3E6AF2;display:grid;place-items:center;font-weight:900;font-size:15px;flex:none}
   .lc-h b{font-size:17.5px;flex:1;line-height:1.3}
   .lc-tg{font-size:12.5px;font-weight:800;border-radius:999px;padding:2px 8px}
@@ -413,7 +414,7 @@
   <div id="t-lc" hidden>
     <div class="card">
       <div class="name">로케이션<small id="lc-sub">풀필먼트 로케이션 · 배송 순번대로</small></div>
-      <div class="lc-bar"><button id="lc-prev">◀</button><span class="d" id="lc-d">—</span><button id="lc-next">▶</button><button id="lc-re">↻</button></div>
+      <div class="lc-bar"><button id="lc-prev">◀</button><span class="d" id="lc-d">—</span><button id="lc-next">▶</button><button id="lc-re">↻</button><button id="lc-rev" type="button" title="배송 역순으로 보기">역순</button></div>
       <div class="lc-bar" id="lc-mb" hidden><select id="lc-drv"><option value="">기사 선택</option></select></div>
       <div class="lc-prog" id="lc-prog"></div>
     </div>
@@ -1019,8 +1020,17 @@
   async function dmPost(b) {
     const r = await fetch(DMF, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ name: cfg.n, tok: cfg.tok, ...b }) });
     const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
-    if (r.status === 401 && j.error) throw new Error(j.error);
+    if (r.status === 401 && j.error) { dmAuthDead(); throw new Error(j.error); }
     return j;
+  }
+  // 12/3 위로드 로그인이 풀린 폰이 배송 요청을 끝없이 다시 보내던 문제(한 대가 3시간에 7천 번) → 한 번 알리고 로그인 화면으로
+  let DM_DEAD = false;
+  function dmAuthDead() {
+    if (DM_DEAD) return; DM_DEAD = true;
+    try { stop(); } catch (e) { /* noop */ }
+    try { cfg = { n: cfg.n, v: cfg.v }; localStorage.setItem(LS, JSON.stringify(cfg)); } catch (e) { /* noop */ }
+    alert('위로드 로그인이 풀렸어요. 다시 로그인해 주세요.\n(그동안 사진·순서 변경이 저장되지 않았을 수 있어요)');
+    location.reload();
   }
   async function dmLogin(mid) {
     const j = await dmPost({ op: 'login', cellphone: cfg.ph, deliveryManagerId: mid || undefined });
@@ -1224,21 +1234,29 @@
     } catch (e) { alert((e.message || '저장이 안 됐어요') + '\n\n계속 안 되면 [구 버전화면]에서 이어서 진행해 주세요.'); }
     finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = old; } }
   }
-  // 11/30 진열 전·후 같은 사진 막기 — 사진을 아주 작게(17×16) 줄인 밝기 차이로 지문(256칸)을 만들어 비교. 다시 저장·압축한 같은 사진도 걸러냄
+  // 11/30 진열 전·후 같은 사진 막기 → 12/3 판정 정밀화 (다른 사진인데 같은 사진으로 막힌다는 현장 의견)
+  //  · 예전: 17×16 밝기 차이 지문 256칸 중 12칸 이하 차이면 같음 → 같은 선반·같은 각도면 상품을 채워도 같다고 봄
+  //  · 지금: 32×32 밝기값(1024칸)을 직접 비교 — 평균 차이가 아주 작고(다시 저장·압축한 같은 사진 수준) 크게 바뀐 칸도 거의 없을 때만 같은 사진
   const PH_PAIR = { AFTER_DISPLAY: 'BEFORE_DISPLAY', AFTER_COFFEE: 'BEFORE_COFFEE' };
+  const PH_N = 32;
   async function phHash(src) {
     let im;
     if (src instanceof Blob) im = await createImageBitmap(src);
     else { im = new Image(); im.crossOrigin = 'anonymous'; await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = src; }); }
-    const w = 17, h = 16, c = document.createElement('canvas'); c.width = w; c.height = h;
-    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
-    const d = x.getImageData(0, 0, w, h).data, L = (p) => d[p] * 0.299 + d[p + 1] * 0.587 + d[p + 2] * 0.114; let s = '';
-    for (let y = 0; y < h; y++) for (let i = 0; i < w - 1; i++) { const p = (y * w + i) * 4; s += L(p) > L(p + 4) ? '1' : '0'; }
+    const c = document.createElement('canvas'); c.width = PH_N; c.height = PH_N;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, PH_N, PH_N);
+    const d = x.getImageData(0, 0, PH_N, PH_N).data; let s = 'g';
+    for (let p = 0; p < d.length; p += 4) s += String.fromCharCode(48 + Math.round((d[p] * 0.299 + d[p + 1] * 0.587 + d[p + 2] * 0.114) / 4));   // 0~63 단계
     return s;
   }
-  const phDist = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; return n; };
-  const phGet = () => { try { const o = JSON.parse(localStorage.getItem('wr-ph') || '{}') || {}; const t = Date.now(); for (const k of Object.keys(o)) if (!o[k] || t - (o[k].at || 0) > 3 * 864e5) delete o[k]; return o; } catch (e) { return {}; } };
-  function phPut(id, ty, hs) { if (!hs.length) return; const o = phGet(), k = id + '|' + ty, cur = (o[k] && o[k].h) || []; o[k] = { at: Date.now(), h: [...cur, ...hs].slice(-20) }; try { localStorage.setItem('wr-ph', JSON.stringify(o)); } catch (e) { /* noop */ } }
+  function phSame(a, b) {   // 같은 사진(다시 저장·압축 포함)일 때만 true
+    if (!a || !b || a[0] !== 'g' || a.length !== b.length) return false;
+    let sum = 0, big = 0; const n = a.length - 1;
+    for (let i = 1; i < a.length; i++) { const v = Math.abs(a.charCodeAt(i) - b.charCodeAt(i)); sum += v; if (v >= 6) big++; }
+    return sum / n < 1.2 && big <= n * 0.01;
+  }
+  const phGet = () => { try { const o = JSON.parse(localStorage.getItem('wr-ph2') || '{}') || {}; const t = Date.now(); for (const k of Object.keys(o)) if (!o[k] || t - (o[k].at || 0) > 3 * 864e5) delete o[k]; return o; } catch (e) { return {}; } };
+  function phPut(id, ty, hs) { if (!hs.length) return; const o = phGet(), k = id + '|' + ty, cur = (o[k] && o[k].h) || []; o[k] = { at: Date.now(), h: [...cur, ...hs].slice(-20) }; try { localStorage.setItem('wr-ph2', JSON.stringify(o)); } catch (e) { /* noop */ } }
   async function phBefore(W, bty) {   // 이 거래처 진열 전 사진 지문: 이 폰에서 올린 것 + 서버에 저장된 것(읽을 수 있을 때만)
     if (W.bh && W.bh.ty === bty) return W.bh.h;
     const h = [...(((phGet()[W.id + '|' + bty]) || {}).h || [])];
@@ -1252,7 +1270,7 @@
     let fs = [...files].slice(0, DM_MAXIMG - W.imgs.length); if (fs.length < files.length) alert(`사진은 ${DM_MAXIMG}장까지 올릴 수 있어요`);
     const hs = await Promise.all(fs.map((f) => phHash(f).catch(() => '')));
     if (bty) {   // 진열 후(또는 청소 후) 단계: 진열 전 사진과 같은 사진은 올리지 않음
-      const bh = await phBefore(W, bty), same = fs.filter((f, i) => hs[i] && bh.some((b) => b && b.length === hs[i].length && phDist(b, hs[i]) <= 12));
+      const bh = await phBefore(W, bty), same = fs.filter((f, i) => hs[i] && bh.some((b) => phSame(b, hs[i])));
       if (same.length) {
         alert(bty === 'BEFORE_DISPLAY'
           ? '진열 전 사진과 같은 사진이에요. 같은 사진은 올릴 수 없어요.\n\n적재배송이신가요? 그럼 진열 전에는 빈 공간 사진, 진열 후에는 상품을 놓아 주시고 사진을 등록해 주세요.'
@@ -1387,7 +1405,7 @@
       <div class="dm-top"><b>${txt}</b><button type="button" data-dm="re">새로고침</button><button type="button" data-dm="old">구 버전화면</button></div>`;
     if (DM.cand) { w.innerHTML = top('담당자 선택') + `<div class="card msg">이 번호에 배송 담당자가 여럿이에요. 본인을 골라 주세요.</div>` + DM.cand.map((c) => `<button type="button" class="dm-btn" style="display:block;width:100%;margin-bottom:8px;text-align:left" data-dm="cand" data-id="${esc(c.id || c.deliveryManagerId || '')}">${esc(c.name || c.deliveryManagerName || c.id || '')} ${esc(c.companyName || c.branchName || '')}</button>`).join(''); return; }
     if (DM.err) { w.innerHTML = top('배송') + `<div class="card warn">배송 정보를 못 불러왔어요: ${esc(DM.err)}<br>[구 버전화면]으로 진행해 주세요.</div>`; return; }
-    const list = (DM.sch && Array.isArray(DM.sch.details)) ? DM.sch.details.slice().sort((a, b) => (+a.sequence || 999) - (+b.sequence || 999)) : [];
+    const list = (DM.sch && Array.isArray(DM.sch.details)) ? dmSeqList() : [];
     if (!list.length) { w.innerHTML = top('배송') + `<div class="card msg">${DM.busy || (dmLbl(dd) + ' 배송이 없어요.' + (wk ? ` <button type="button" class="dm-btn" data-dm="nb" style="margin-left:6px">다음 배송일(${dmLbl(dmNextBiz(dd))}) 보기</button>` : ''))}</div>`; return; }
     const done = list.filter((x) => x.doneYN === 'Y').length, cur = list.find((x) => x.doneYN !== 'Y' && !ndOf(x));
     if (FL_ON() && !DM.iframe) return flDlUi(w, list, cur, done, top);
@@ -1739,16 +1757,23 @@
     if (isMaster()) { const s = $('lc-drv'); s.innerHTML = '<option value="">기사 선택 (' + L.drivers.length + '명)</option>' + L.drivers.map((n) => `<option ${n === L.drv ? 'selected' : ''}>${esc(n)}</option>`).join(''); }
     const p = L.prog, n = L.recs.length;
     $('lc-prog').innerHTML = n ? `<div class="kv"><label>거래처</label><b>${n}<i>곳</i></b></div><div class="kv"><label>상온 상차</label><b>${p ? p.ambient_done + '/' + p.ambient_total : '—'}</b></div><div class="kv"><label>저온 상차</label><b>${p ? p.chilled_done + '/' + p.chilled_total : '—'}</b></div>` : '';
-    $('lc-sub').textContent = L.departed ? '출차 완료 · 체크 변경은 관리자에게' : (isMaster() && !L.drv ? '관리자 — 기사를 고르면 그 기사 로케이션이 보여요' : '풀필먼트 로케이션 · 배송 순번대로');
     const q = $('lc-q').value.trim().toLowerCase();
-    const rs = L.recs.filter((r) => !q || [r.name, r.amb, r.chl, r.code, (SH.flags[String(r.code)] || {}).cl].some((x) => String(x || '').toLowerCase().includes(q)));
+    // 12/3 상차 순서 = 실적표(배송) 순서, [역순] 누르면 마지막 배송지부터 (폰에 기억)
+    let lcO = L.recs.slice(), lcNo = new Map();
+    try { if (shDmOn()) { if (!(DM.sch && DM.d === L.d) && L.lcDm !== L.d && !SH.dmBusy) { L.lcDm = L.d; shDm(); } if (DM.sch && DM.d === L.d) lcO = shOrd(L.recs, shDmMatch()); } } catch (e) { lcO = L.recs.slice(); }
+    lcO.forEach((r, k) => lcNo.set(r, k + 1));
+    const lcRev = (() => { try { return localStorage.getItem('wr-lc-rev') === '1'; } catch (e) { return false; } })();
+    if (lcRev) lcO.reverse();
+    $('lc-sub').textContent = L.departed ? '출차 완료 · 체크 변경은 관리자에게' : (isMaster() && !L.drv ? '관리자 — 기사를 고르면 그 기사 로케이션이 보여요' : (lcRev ? '실적표 배송 순서의 역순 (마지막 배송지부터)' : '실적표 배송 순서대로'));
+    const rvb = $('lc-rev'); if (rvb) { rvb.classList.toggle('on', lcRev); rvb.textContent = lcRev ? '역순 ✓' : '역순'; }
+    const rs = lcO.filter((r) => !q || [r.name, r.amb, r.chl, r.code, (SH.flags[String(r.code)] || {}).cl].some((x) => String(x || '').toLowerCase().includes(q)));
     const can = !L.departed && (!isMaster() || !!L.drv);
     const multi = new Set(L.recs.map((r) => r.course)).size > 1;
     const row = (r, t) => { const a = t === 'a', loc = a ? r.amb : r.chl, need = a ? r.needA : r.needC, ck = a ? r.ckA : r.ckC;
       return `<div class="lc-r ${a ? 'a' : 'c'} ${ck ? 'ck' : ''}"><label>${a ? '상온' : '저온'}</label><span class="loc ${loc ? '' : 'none'}">${loc ? esc(loc) : (need ? '로케이션 없음 — 도크장 앞 파레트 확인' : '상품 없음')}</span>${need ? `<button class="cb" data-ck="${r.id}" data-t="${a ? 'ambient' : 'chilled'}" ${can ? '' : 'disabled'}>${ck ? '✓' : ''}</button>` : ''}</div>`; };
     const lnm = (r) => { if (SH.fd !== L.d) return r.name; const cl = String((SH.flags[String(r.code)] || {}).cl || ''), k = cl.indexOf(' - '); return (k >= 0 ? cl.slice(k + 3) : cl) || r.name; };   // 11/22 실적표와 같은 이름 (위펀오피스 기준정보)
     $('lc-list').innerHTML = rs.map((r) => { const done = (!r.needA || r.ckA) && (!r.needC || r.ckC);
-      return `<div class="lc ${done && (r.needA || r.needC) ? 'done' : ''}"><div class="lc-h"><span class="sq">${r.seq != null ? esc(r.seq) : '·'}</span><b>${esc(lnm(r))}</b>${multi ? `<span class="lc-tg" style="background:#334155;color:#E2E8F0">${esc(String(r.course || '').replace(/^스\)/, ''))}</span>` : ''}${r.frozen ? '<span class="lc-tg fz">냉동</span>' : ''}${r.ice ? '<span class="lc-tg ic">얼음</span>' : ''}</div>${row(r, 'a')}${row(r, 'c')}${r.note ? `<div class="lc-nt">📝 ${esc(r.note)}</div>` : ''}</div>`; }).join('')
+      return `<div class="lc ${done && (r.needA || r.needC) ? 'done' : ''}"><div class="lc-h"><span class="sq">${lcNo.get(r) || '·'}</span><b>${esc(lnm(r))}</b>${multi ? `<span class="lc-tg" style="background:#334155;color:#E2E8F0">${esc(String(r.course || '').replace(/^스\)/, ''))}</span>` : ''}${r.frozen ? '<span class="lc-tg fz">냉동</span>' : ''}${r.ice ? '<span class="lc-tg ic">얼음</span>' : ''}</div>${row(r, 'a')}${row(r, 'c')}${r.note ? `<div class="lc-nt">📝 ${esc(r.note)}</div>` : ''}</div>`; }).join('')
       || (L.busy ? '<div class="card msg">불러오는 중…</div>' : `<div class="card msg">${isMaster() && !L.drv ? '위에서 기사를 골라 주세요.' : q ? '검색 결과가 없어요.' : dLbl(L.d) + ' 배정된 거래처가 아직 없어요. 풀필먼트 담당자가 로케이션을 넣으면 여기 떠요.'}</div>`);
   }
   async function lcLoad(fresh) {
@@ -1767,6 +1792,7 @@
   $('lc-re').onclick = () => lcLoad(true);
   $('lc-drv').onchange = () => { L.drv = $('lc-drv').value; lcLoad(); };
   $('lc-q').oninput = () => lcUi();
+  $('lc-rev').onclick = () => { try { localStorage.setItem('wr-lc-rev', localStorage.getItem('wr-lc-rev') === '1' ? '0' : '1'); } catch (e) { /* noop */ } lcUi(); };
   $('lc-list').onclick = async (ev) => {
     const b = ev.target.closest('button[data-ck]'); if (!b || b.disabled) return;
     const r = L.recs.find((x) => String(x.id) === b.dataset.ck); if (!r) return;
@@ -1861,7 +1887,14 @@
     DM.d = L.d; DM.auto = true; SH.dmBusy = true; shUi();
     try { const d = await dmGet('schedules', L.d === dmToday() ? undefined : { deliveryDate: L.d }); if (d && DM.d === L.d) { DM.sch = d; DM.at = Date.now(); DM.err = ''; } }
     catch (e) { DM.err = e.message; }
-    SH.dmBusy = false; shUi(); mnScan(); adScan();
+    SH.dmBusy = false; shUi(); mnScan(); adScan(); try { lcUi(); } catch (e) { /* noop */ }
+  }
+  // 12/3 실적표 순서 (배송 순서를 바꾸면 그 순서로, 짝 없는 곳은 제자리) — 실적표·상차 탭 공통
+  function shOrd(rs, MT) {
+    const ps = new Map(dmSeqList().map((y, k) => [y, k])), ord = rs.slice(), slots = [], ms = [];
+    rs.forEach((r, k) => { if (MT.m[r.code]) { slots.push(k); ms.push(r); } });
+    ms.sort((a, b) => (ps.has(MT.m[a.code]) ? ps.get(MT.m[a.code]) : 999) - (ps.has(MT.m[b.code]) ? ps.get(MT.m[b.code]) : 999));
+    slots.forEach((k, j) => { ord[k] = ms[j]; }); return ord;
   }
   function shDmMatch() {   // 실적표 코드 → 배송 detail
     const ls = (DM.sch && DM.d === L.d && Array.isArray(DM.sch.details)) ? DM.sch.details : [], used = new Set(), m = {};
@@ -1878,7 +1911,8 @@
     for (const r of L.recs) { if (m[r.code]) continue; const k = k2(r.name); if (k.length < 3) continue;
       const x = ls.find((y) => !used.has(y) && kk(y).some((z) => z.length > 2 && (z.includes(k) || k.includes(z)))); if (x) { used.add(x); m[r.code] = x; } }
     DM.code = {}; for (const c in m) DM.code[String(dmId(m[c]))] = c;
-    return { m, rest: ls.filter((y) => !used.has(y)).sort((a, b) => (+a.sequence || 999) - (+b.sequence || 999)) };
+    const ps = new Map(dmSeqList().map((y, k) => [y, k]));
+    return { m, rest: ls.filter((y) => !used.has(y)).sort((a, b) => ps.get(a) - ps.get(b)) };
   }
   // ===== 11/24 배송메모 확인 (상진님) — 스낵 기사앱
   //  · 모든 거래처: 출발 전에 [배송 정보](주차·출입 메모)를 열어야 출발 버튼이 나옴 (거래처마다 · 그날 한 번)
@@ -1950,8 +1984,21 @@
       ${tags ? `<div class="dm-tg">${tags}</div>` : ''}${dmActsHtml(x, id, today, false, gate)}${open ? dmDetHtml(x, d, db, id, today, false, true) : ''}</div>`;
   }
   // 11/22 배송 순서 바꾸기 — 딜리버리웹 '배송 순서 변경하기'와 같은 요청 (출발했거나 끝난 곳은 위에 고정, 그 아래에서만 옮김)
-  const dmSeqList = () => ((DM.sch && DM.sch.details) || []).slice().sort((a, b) => (+a.sequence || 999) - (+b.sequence || 999));
-  const dmFixed = (y) => y.doneYN === 'Y' || !!y.deliveryStartAt;
+  // 12/3 순서 번호 겹침 수정: 작업 시작·완료한 곳은 예전 번호를 그대로 두고 나머지만 새 번호를 받는데, 순서대로 배송하지 않으면 번호가 겹쳐 완료된 곳 사이에 섞여 보였음
+  //  · 보기: ① 작업 시작·완료한 곳(처리한 시각 순) → ② 출발한 곳 → ③ 나머지(배송 순번)
+  //  · 보내기: 작업 시작 안 한 곳만, 작업 시작한 곳 번호 중 가장 큰 번호 다음부터 (겹치지 않게)
+  const dmGrp = (y) => (y.doneYN === 'Y' || y.taskStartAt ? 0 : y.deliveryStartAt ? 1 : 2);
+  const dmTm = (y) => Date.parse(y.taskStartAt || y.taskDoneAt || y.deliveryStartAt || '') || 0;
+  const dmSeqList = () => ((DM.sch && DM.sch.details) || []).slice().sort((a, b) => dmGrp(a) - dmGrp(b) || (dmGrp(a) < 2 ? dmTm(a) - dmTm(b) : 0) || (+a.sequence || 999) - (+b.sequence || 999));
+  const dmFixed = (y) => dmGrp(y) < 2;
+  async function dmSeqSend(arr, merOf) {   // arr = 원하는 전체 순서
+    const t = arr.filter((y) => dmGrp(y) > 0), a = arr.filter((y) => dmGrp(y) === 0);
+    if (!t.length || !DM.sch || !DM.sch.id) return;
+    const mk = (base) => ({ schedules: t.map((y, j) => ({ deliveryScheduleDetailId: dmId(y), meridiem: merOf ? merOf(y) : y.meridiem, sequence: base + j + 1 })) });
+    const top = Math.max(a.length, ...a.map((y) => +y.sequence || 0));
+    try { await dmCall('PATCH', `schedules/${DM.sch.id}/sequences`, undefined, mk(top)); }
+    catch (e) { if (top === a.length) throw e; await dmCall('PATCH', `schedules/${DM.sch.id}/sequences`, undefined, mk(a.length)); }   // 큰 번호를 안 받으면 예전 방식으로 한 번 더
+  }
   function shSeqHtml(x, today) {
     const ls = dmSeqList(), i = ls.indexOf(x), fx = ls.filter(dmFixed).length;
     if (i < 0) return x.sequence ? `<em>배송 ${esc(x.sequence)}번</em>` : '';
@@ -1967,10 +2014,8 @@
   }
   async function dmMer(id, m, btn) {
     const ls = dmSeqList(), x = ls.find((y) => String(dmId(y)) === String(id)); if (!x || x.meridiem === m) return;
-    const t = ls.filter((y) => !y.taskStartAt), base = ls.length - t.length;
-    const schedules = t.map((y, j) => ({ deliveryScheduleDetailId: dmId(y), meridiem: String(dmId(y)) === String(id) ? m : y.meridiem, sequence: base + j + 1 }));
     if (btn) btn.disabled = true;
-    try { await dmCall('PATCH', `schedules/${DM.sch.id}/sequences`, undefined, { schedules }); }
+    try { await dmSeqSend(ls, (y) => (String(dmId(y)) === String(id) ? m : y.meridiem)); }
     catch (e) { alert('오전/오후를 못 바꿨어요\n\n' + (e.message || '사유를 받지 못했어요')); }
     await dmReload(); shUi();
   }
@@ -1980,10 +2025,8 @@
     const nm = dmBr(ls[i]).branchName || dmBr(ls[i]).companyName || '이 거래처';
     if (!confirm(`${nm}을(를) 배송 ${k + 1}번으로 옮길까요?\n딜리버리웹 배송 순서도 같이 바뀌어요.`)) return shUi();
     const arr = ls.slice(); arr.splice(k, 0, arr.splice(i, 1)[0]);
-    const t = arr.filter((y) => !y.taskStartAt), base = arr.length - t.length;
-    const schedules = t.map((y, j) => ({ deliveryScheduleDetailId: dmId(y), meridiem: y.meridiem, sequence: base + j + 1 }));
     if (sel) sel.disabled = true;
-    try { await dmCall('PATCH', `schedules/${DM.sch.id}/sequences`, undefined, { schedules }); }
+    try { await dmSeqSend(arr); }
     catch (e) { alert('순서를 못 바꿨어요\n\n' + (e.message || '사유를 받지 못했어요')); }
     await dmReload(); shUi();
   }
@@ -2030,9 +2073,7 @@
     try {
       const ls = dmSeqList(), i = ls.findIndex((y) => String(dmId(y)) === String(id)); if (i < 0 || !DM.sch || !DM.sch.id) return;
       const arr = ls.slice(); arr.push(arr.splice(i, 1)[0]); if (arr.every((y, k) => y === ls[k])) return;
-      const t = arr.filter((y) => !y.taskStartAt), fixed = arr.length - t.length;
-      if (!t.length) return;
-      await dmCall('PATCH', `schedules/${DM.sch.id}/sequences`, undefined, { schedules: t.map((y, j) => ({ deliveryScheduleDetailId: dmId(y), meridiem: y.meridiem, sequence: fixed + j + 1 })) });
+      await dmSeqSend(arr);
     } catch (e) { log('배송 못 함: 순서 옮기기 실패 ' + e.message); }
   }
   async function ndUndo(id, btn) {
@@ -2068,7 +2109,7 @@
     const n = rs.length, z = n <= 8 ? 1 : n >= 20 ? 0.78 : 1 - (n - 8) * 0.22 / 12;
     const dmOk = shDmOn(), MT = dmOk ? shDmMatch() : { m: {}, rest: [] }, gate = dmOk && (pend.cards.length || pend.loads) ? [pend.loads ? `상차 체크 ${pend.loads}건` : '', pend.cards.length ? `요약카드 확인 ${pend.cards.length}곳` : ''].filter(Boolean).join('·') + '을 끝내면 출발할 수 있어요' : '';
     // 11/22 배송 순서를 바꾸면 실적표도 그 순서로 (짝 맞은 거래처끼리 자리만 바꿈, 짝 없는 곳은 제자리)
-    const ord = rs.slice(); if (dmOk) { const slots = [], ms = []; rs.forEach((r, k) => { if (MT.m[r.code]) { slots.push(k); ms.push(r); } }); ms.sort((a, b) => (+MT.m[a.code].sequence || 999) - (+MT.m[b.code].sequence || 999)); slots.forEach((k, j) => { ord[k] = ms[j]; }); }
+    const ord = dmOk ? shOrd(rs, MT) : rs.slice();
     const FL = FL_ON();
     const body = ord.map((r, i) => { const f = fOf(r) || {}, need = reqOf(r), rd = SH.reads.has(String(r.code)), m = am(r), dx = MT.m[r.code];
       const adx = dx ? adOf(dx) : null;
