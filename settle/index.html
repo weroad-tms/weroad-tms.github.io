@@ -13,6 +13,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;-webkit-font-smoothing:antialiased}
 body{padding:max(20px,env(safe-area-inset-top)) 16px 120px;max-width:880px;margin:0 auto}
+body.wide{max-width:1240px}body.wide .bar .in{max-width:1208px}
 button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:12px 18px;font-weight:700;background:var(--soft);color:var(--ink)}
 button.pri{background:var(--brand);color:#fff}
 button.txt{background:transparent;color:var(--sub);padding:8px 10px;font-weight:600}
@@ -32,7 +33,12 @@ input:focus,textarea:focus{border-color:var(--brand);background:var(--card)}
 .card{background:var(--card);border-radius:22px;padding:22px;margin-bottom:12px}
 .unit{display:flex;align-items:center;gap:14px;cursor:pointer;transition:transform .08s}
 .unit:active{transform:scale(.985)}
-.unit .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:20px;background:var(--soft);flex:none}
+.ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none}
+.uh{display:flex;align-items:center;gap:14px;margin-bottom:14px}.uh .ic{width:52px;height:52px;border-radius:16px}.uh h1{margin:0}
+.hint{margin:-4px 2px 14px}
+td select{font:inherit;color:var(--ink);background:transparent;border:0;border-radius:9px;padding:9px 6px;font-size:14.5px;outline:none}
+td select:hover,td select:focus{background:var(--soft)}
+td input.lk{color:var(--brand);font-weight:700;background:transparent;cursor:default}
 .unit .nm{font-weight:700;font-size:16.5px}
 .unit .am{font-weight:700;font-size:17px;text-align:right;font-variant-numeric:tabular-nums}
 .chip{display:inline-block;border-radius:8px;padding:3px 8px;font-size:12.5px;font-weight:700;background:var(--soft);color:var(--sub)}
@@ -77,8 +83,18 @@ td.x button{background:transparent;color:var(--mute);padding:4px 8px;font-size:1
 const SB_URL = 'https://ridvdsluzfjxonqlavgm.supabase.co', SB_KEY = 'sb_publishable_iP4DgQBqKFE_u7V929BCjw_CO4dxjWS';
 const LS = 'wf-settle-carrier', FIRST = '2026-12';
 // 양식(열) — 서비스별로 서버 stc_units.form.cols 가 있으면 그걸 씀. t = 글자, n = 숫자, amt = 금액(합계에 들어감), calc 'q*p' = 수량×단가 자동
-const DEF_COLS = [{ k: 'a', l: '기사 · 차량 · 노선', t: 't', w: 170 }, { k: 'b', l: '내용', t: 't', w: 170 }, { k: 'q', l: '수량', t: 'n', w: 80 }, { k: 'p', l: '단가', t: 'n', w: 110 }, { k: 'amt', l: '금액 (VAT 별도)', t: 'n', w: 130, calc: 'q*p' }, { k: 'm', l: '메모', t: 't', w: 150 }];
-const ICON = { 스낵: '🍪', 편의점상온: '🏪', 편의점저온: '🧊', 현대차: '🚗', 간선용차: '🚚', 아이스크림3PL: '🍦', 식자재간선: '🥬' };
+const DEF_COLS = [{ k: 'a', l: '기사 · 차량 · 노선', t: 't', w: 170 }, { k: 'b', l: '내용', t: 't', w: 170 }, { k: 'q', l: '수량', t: 'n', w: 80 }, { k: 'p', l: '단가', t: 'n', w: 110 }, { k: 'amt', l: '금액 (VAT 별도)', t: 'n', w: 130, calc: { op: 'mul', a: 'q', b: 'p' } }, { k: 'm', l: '메모', t: 't', w: 150 }];
+// 서비스 아이콘 (선 아이콘 + 옅은 색 타일)
+const ICO = {
+  스낵: ['#F2711C', '#FFF0E5', '<path d="M6.5 8.5h11l-.9 11a1.5 1.5 0 0 1-1.5 1.4H8.9a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M9.5 8.5V7a2.5 2.5 0 0 1 5 0v1.5"/>'],
+  편의점상온: ['#3182F6', '#E8F3FF', '<path d="M4.5 10.5V20h15v-9.5"/><path d="M3.5 10.5 5.2 5h13.6l1.7 5.5"/><path d="M3.5 10.5a2.8 2.8 0 0 0 5.67 0 2.8 2.8 0 0 0 5.66 0 2.8 2.8 0 0 0 5.67 0"/><path d="M10 20v-4.5h4V20"/>'],
+  편의점저온: ['#0AA5C9', '#E2F7FC', '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="m9.6 4.6 2.4 1.6 2.4-1.6M9.6 19.4l2.4-1.6 2.4 1.6"/>'],
+  현대차: ['#5B5BD6', '#EEEEFC', '<path d="M5 12.5 6.8 7.6A1.5 1.5 0 0 1 8.2 6.6h7.6a1.5 1.5 0 0 1 1.4 1l1.8 4.9"/><rect x="3.5" y="12.5" width="17" height="5" rx="1.6"/><path d="M6 17.5v1.6M18 17.5v1.6"/><circle cx="7.5" cy="15" r=".6"/><circle cx="16.5" cy="15" r=".6"/>'],
+  간선용차: ['#0E9F6E', '#E3F6EE', '<rect x="2.5" y="6" width="11.5" height="10" rx="1.2"/><path d="M14 9.5h3.6l3 3.2V16H14"/><circle cx="7" cy="17.6" r="1.7"/><circle cx="17" cy="17.6" r="1.7"/>'],
+  아이스크림3PL: ['#E5484D', '#FDECEC', '<path d="m8.2 11.5 3.8 9 3.8-9"/><path d="M7.2 11.5a4.8 4.8 0 0 1 9.6 0z"/>'],
+  식자재간선: ['#2F9E44', '#E8F6EA', '<path d="M5 19.5C5 11.5 10 5.5 19 5c0 9-5.5 14.5-14 14.5z"/><path d="m5 19.5 8.5-8.5"/>'],
+};
+const icon = (svc, sz = 22) => { const x = ICO[svc] || ['#6B7684', '#F2F4F6', '<rect x="4" y="6" width="16" height="13" rx="2"/><path d="M4 10h16"/>']; return `<span class="ic" style="color:${x[0]};background:${x[0]}1A"><svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${x[2]}</svg></span>`; };
 const ST = { draft: '작성 중', submitted: '제출 · 확인 대기', returned: '수정 요청', confirmed: '확정' };
 
 let A = load(), D = null, cur = null, busy = false, dirty = false, saveT = 0, savedAt = null;
@@ -114,6 +130,7 @@ function render() {
   if (!A) { app.innerHTML = loginView(); bindLogin(); return; }
   if (!D) { app.innerHTML = `<div class="hero"><p class="cap">불러오는 중…</p></div>`; return; }
   const u = cur && D.units.find((x) => x.id === cur);
+  document.body.classList.toggle('wide', !!u);
   app.innerHTML = u ? unitView(u) : homeView();
   u ? bindUnit(u) : bindHome();
 }
@@ -137,7 +154,7 @@ async function refresh() {
 function homeView() {
   const us = D.units, tot = us.reduce((s, u) => s + (+u.supply || 0), 0), ok = us.filter((u) => u.status === 'confirmed').length;
   const ml = `${M.slice(0, 4)}년 ${+M.slice(5)}월`;
-  const list = us.map((u) => `<div class="card unit" data-u="${u.id}"><div class="ic">${ICON[u.service] || '📦'}</div>
+  const list = us.map((u) => `<div class="card unit" data-u="${u.id}">${icon(u.service)}
       <div><div class="nm">${esc(u.service)}</div><span class="chip ${u.status}">${ST[u.status] || u.status}</span></div><div class="sp"></div>
       <div class="am">${u.supply ? won(u.supply) + '원' : '<span class="muted" style="font-weight:600">입력 전</span>'}</div></div>`).join('');
   return `<div class="top"><span class="co">${esc(D.carrier || A.carrier || '')}</span><div class="sp"></div><button class="txt sm" id="pw">비밀번호</button><button class="txt sm" id="out">로그아웃</button></div>
@@ -158,18 +175,34 @@ function unitView(u) {
   const head = C.map((c) => `<th class="${c.t === 'n' ? 'n' : ''}">${esc(c.l)}</th>`).join('');
   const body = lock
     ? (u.rows || []).filter((r) => C.some((c) => r[c.k] != null && r[c.k] !== '')).map((r) => `<tr>${C.map((c) => `<td class="${c.t === 'n' ? 'n' : ''}">${c.t === 'n' && num(r[c.k]) != null ? won(num(r[c.k])) : esc(r[c.k] ?? '')}</td>`).join('')}</tr>`).join('')
-    : u.rows.map((r, i) => `<tr data-i="${i}">${C.map((c) => `<td class="${c.t === 'n' ? 'n' : ''}"><input data-k="${c.k}" value="${esc(c.t === 'n' && num(r[c.k]) != null ? won(num(r[c.k])) : r[c.k] ?? '')}" ${c.t === 'n' ? 'inputmode="decimal"' : ''} style="min-width:${c.w || 100}px"></td>`).join('')}<td class="x"><button data-del="${i}" title="줄 삭제">×</button></td></tr>`).join('');
+    : u.rows.map((r, i) => `<tr data-i="${i}">${C.map((c) => `<td class="${c.t === 'n' ? 'n' : ''}">${cellIn(c, r)}</td>`).join('')}<td class="x"><button data-del="${i}" title="줄 삭제">×</button></td></tr>`).join('');
   const banner = u.status === 'returned' ? `<div class="note bad"><b>수정 요청</b>${u.admin_note ? ' · ' + esc(u.admin_note) : ''}</div>`
     : u.status === 'confirmed' ? `<div class="note ok"><b>확정됐어요</b> · ${new Date(u.confirmed_at).toLocaleString('ko-KR')}. 고칠 게 있으면 위펀 담당자에게 알려 주세요.</div>`
     : u.status === 'submitted' ? `<div class="note info"><b>제출했어요</b> · 담당자가 확인 중이에요. 고치려면 <button class="sm" id="reopen" style="margin-left:6px">다시 고치기</button></div>` : '';
   return `<button class="back" id="bk">‹ ${esc(M.slice(0, 4))}년 ${+M.slice(5)}월 마감</button>
-    <h1>${ICON[u.service] || ''} ${esc(u.service)}</h1><p class="cap" style="margin:0 0 18px">${esc(D.carrier || '')} · 금액은 VAT 별도 공급가로 넣어 주세요</p>
+    <div class="uh">${icon(u.service, 26)}<div><h1>${esc(u.service)}</h1><p class="cap" style="margin:0">${esc(D.carrier || '')} · 금액은 VAT 별도 공급가로 넣어 주세요</p></div></div>
+    ${u.form && u.form.hint ? `<p class="cap hint">${esc(u.form.hint)}</p>` : ''}
     ${banner}
     <div class="card"><div class="tw"><table class="${lock ? 'ro' : ''}"><thead><tr>${head}${lock ? '' : '<th></th>'}</tr></thead><tbody id="tb">${body || `<tr><td colspan="${C.length}" class="empty">내역이 없어요</td></tr>`}</tbody></table></div>
       ${lock ? '' : `<div class="acts"><button class="sm" id="add">+ 줄 추가</button><button class="sm" id="paste">엑셀에서 붙여넣기</button><div class="sp"></div><span class="sv" id="sv">${savedAt ? '저장됨 ' + savedAt.toLocaleTimeString('ko-KR') : ''}</span></div>`}</div>
     <div class="card"><div class="cap" style="margin-bottom:8px">운송사 메모</div>${lock ? `<div>${esc(u.carrier_note || '–')}</div>` : `<textarea id="nt" rows="2" placeholder="담당자에게 전할 말 (선택)">${esc(u.carrier_note || '')}</textarea>`}</div>
     <div class="bar"><div class="in"><div class="t">공급가<b id="ts">${won(s)}원</b></div><div class="t v">부가세<b id="tv">${won(vat)}원</b></div><div class="t">합계<b id="tt">${won(s + vat)}원</b></div><div class="sp"></div>
       ${lock ? '' : `<button id="sb" class="pri">제출하기</button>`}</div></div>`;
+}
+function cellIn(c, r) {
+  const v = r[c.k], st = `style="min-width:${c.w || 100}px"`;
+  if (c.t === 's') { const o = c.o || [], cur = v ?? ''; return `<select data-k="${c.k}" ${st}><option value=""></option>${(o.includes(cur) || !cur ? o : [cur, ...o]).map((x) => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`; }
+  const lk = c.calc && c.calc.lock;
+  return `<input data-k="${c.k}" value="${esc(c.t === 'n' && num(v) != null ? won(num(v)) : v ?? '')}" ${c.t === 'n' ? 'inputmode="decimal"' : ''} ${lk ? 'readonly tabindex="-1" class="lk" title="자동 계산"' : ''} ${st}>`;
+}
+function applyCalc(C, r) {
+  for (const c of C) {
+    const k = c.calc; if (!k || typeof k !== 'object') continue;
+    let v = null;
+    if (k.op === 'sum') { const xs = (k.of || []).map((f) => num(r[f])); v = xs.some((x) => x != null) ? xs.reduce((a, x) => a + (x || 0), 0) : ''; }
+    else { const a = num(r[k.a]), b = num(r[k.b]); if (a != null && b != null) v = k.op === 'pct' ? (a * b) / 100 : a * b; }
+    if (v === '') { if (k.lock) delete r[c.k]; } else if (v != null) r[c.k] = Math.round(v);
+  }
 }
 function recalc(u) {
   const s = supply(u), v = Math.floor(s * 0.1);
@@ -181,11 +214,11 @@ function bindUnit(u) {
   if (ro(u)) return;
   const C = cols(u);
   $('#tb').oninput = (e) => {
-    const inp = e.target.closest('input'); if (!inp) return;
-    const i = +inp.closest('tr').dataset.i, k = inp.dataset.k, c = C.find((x) => x.k === k), r = u.rows[i];
+    const inp = e.target.closest('input,select'); if (!inp || inp.readOnly) return;
+    const tr = inp.closest('tr'), i = +tr.dataset.i, k = inp.dataset.k, c = C.find((x) => x.k === k), r = u.rows[i];
     r[k] = c && c.t === 'n' ? (num(inp.value) ?? (inp.value.trim() === '' ? '' : inp.value)) : inp.value;
-    const ac = C.find((x) => x.calc);
-    if (ac && k !== ac.k) { const [x, y] = ac.calc.split('*'); const a = num(r[x]), b = num(r[y]); if (a != null && b != null) { r[ac.k] = Math.round(a * b); const o = inp.closest('tr').querySelector(`[data-k="${ac.k}"]`); if (o) o.value = won(r[ac.k]); } }
+    applyCalc(C, r);
+    C.filter((x) => x.calc && x.k !== k).forEach((x) => { const o = tr.querySelector(`[data-k="${x.k}"]`); if (o) o.value = num(r[x.k]) != null ? won(r[x.k]) : ''; });
     recalc(u); later(u);
   };
   $('#tb').addEventListener('focusout', (e) => { const inp = e.target.closest('input'); if (!inp) return; const c = C.find((x) => x.k === inp.dataset.k); if (c && c.t === 'n' && num(inp.value) != null) inp.value = won(num(inp.value)); });
@@ -220,7 +253,7 @@ function pasteModal(u) {
   w.querySelector('#cx').onclick = () => w.remove();
   w.querySelector('#ok').onclick = () => {
     const lines = w.querySelector('textarea').value.replace(/\r/g, '').split('\n').filter((l) => l.trim());
-    const add = lines.map((l) => { const v = l.split('\t'), r = {}; C.forEach((c, i) => { const x = (v[i] ?? '').trim(); if (x !== '') r[c.k] = c.t === 'n' ? (num(x) ?? x) : x; }); return r; }).filter(filled);
+    const add = lines.map((l) => { const v = l.split('\t'), r = {}; C.forEach((c, i) => { const x = (v[i] ?? '').trim(); if (x !== '') r[c.k] = c.t === 'n' ? (num(x) ?? x) : x; }); applyCalc(C, r); return r; }).filter(filled);
     if (!add.length) return alert('붙여넣은 내용이 없어요');
     u.rows = (w.querySelector('#rp').checked ? [] : u.rows.filter(filled)).concat(add);
     w.remove(); later(u); render();
