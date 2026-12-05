@@ -84,17 +84,20 @@ const SB_URL = 'https://ridvdsluzfjxonqlavgm.supabase.co', SB_KEY = 'sb_publisha
 const LS = 'wf-settle-carrier', FIRST = '2026-12';
 // 양식(열) — 서비스별로 서버 stc_units.form.cols 가 있으면 그걸 씀. t = 글자, n = 숫자, amt = 금액(합계에 들어감), calc 'q*p' = 수량×단가 자동
 const DEF_COLS = [{ k: 'a', l: '기사 · 차량 · 노선', t: 't', w: 170 }, { k: 'b', l: '내용', t: 't', w: 170 }, { k: 'q', l: '수량', t: 'n', w: 80 }, { k: 'p', l: '단가', t: 'n', w: 110 }, { k: 'amt', l: '금액 (VAT 별도)', t: 'n', w: 130, calc: { op: 'mul', a: 'q', b: 'p' } }, { k: 'm', l: '메모', t: 't', w: 150 }];
-// 서비스 아이콘 (선 아이콘 + 옅은 색 타일)
+// 서비스 아이콘 — 듀오톤 (옅은 면 + 진한 선)
 const ICO = {
-  스낵: ['#F2711C', '#FFF0E5', '<path d="M6.5 8.5h11l-.9 11a1.5 1.5 0 0 1-1.5 1.4H8.9a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M9.5 8.5V7a2.5 2.5 0 0 1 5 0v1.5"/>'],
-  편의점상온: ['#3182F6', '#E8F3FF', '<path d="M4.5 10.5V20h15v-9.5"/><path d="M3.5 10.5 5.2 5h13.6l1.7 5.5"/><path d="M3.5 10.5a2.8 2.8 0 0 0 5.67 0 2.8 2.8 0 0 0 5.66 0 2.8 2.8 0 0 0 5.67 0"/><path d="M10 20v-4.5h4V20"/>'],
-  편의점저온: ['#0AA5C9', '#E2F7FC', '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="m9.6 4.6 2.4 1.6 2.4-1.6M9.6 19.4l2.4-1.6 2.4 1.6"/>'],
-  현대차: ['#5B5BD6', '#EEEEFC', '<path d="M5 12.5 6.8 7.6A1.5 1.5 0 0 1 8.2 6.6h7.6a1.5 1.5 0 0 1 1.4 1l1.8 4.9"/><rect x="3.5" y="12.5" width="17" height="5" rx="1.6"/><path d="M6 17.5v1.6M18 17.5v1.6"/><circle cx="7.5" cy="15" r=".6"/><circle cx="16.5" cy="15" r=".6"/>'],
-  간선용차: ['#0E9F6E', '#E3F6EE', '<rect x="2.5" y="6" width="11.5" height="10" rx="1.2"/><path d="M14 9.5h3.6l3 3.2V16H14"/><circle cx="7" cy="17.6" r="1.7"/><circle cx="17" cy="17.6" r="1.7"/>'],
-  아이스크림3PL: ['#E5484D', '#FDECEC', '<path d="m8.2 11.5 3.8 9 3.8-9"/><path d="M7.2 11.5a4.8 4.8 0 0 1 9.6 0z"/>'],
-  식자재간선: ['#2F9E44', '#E8F6EA', '<path d="M5 19.5C5 11.5 10 5.5 19 5c0 9-5.5 14.5-14 14.5z"/><path d="m5 19.5 8.5-8.5"/>'],
+  스낵: ['#F2711C', '<path d="M6.5 8.5h11l-.9 11a1.5 1.5 0 0 1-1.5 1.4H8.9a1.5 1.5 0 0 1-1.5-1.4z"/>', '<path d="M6.5 8.5h11l-.9 11a1.5 1.5 0 0 1-1.5 1.4H8.9a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M9.5 8.5V7a2.5 2.5 0 0 1 5 0v1.5"/><path d="M10 12.5h4"/>'],
+  편의점상온: ['#3182F6', '<path d="M3.5 10.5 5.2 5h13.6l1.7 5.5a2.8 2.8 0 0 1-5.67 0 2.8 2.8 0 0 1-5.66 0 2.8 2.8 0 0 1-5.67 0z"/>', '<path d="M4.5 12v8h15v-8"/><path d="M3.5 10.5 5.2 5h13.6l1.7 5.5a2.8 2.8 0 0 1-5.67 0 2.8 2.8 0 0 1-5.66 0 2.8 2.8 0 0 1-5.67 0z"/><path d="M10 20v-4.5h4V20"/>'],
+  편의점저온: ['#0AA5C9', '<circle cx="12" cy="12" r="5.5"/>', '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="m9.6 4.6 2.4 1.6 2.4-1.6M9.6 19.4l2.4-1.6 2.4 1.6"/>'],
+  현대차: ['#5B5BD6', '<rect x="3.5" y="12.5" width="17" height="5" rx="1.6"/>', '<path d="M5 12.5 6.8 7.6A1.5 1.5 0 0 1 8.2 6.6h7.6a1.5 1.5 0 0 1 1.4 1l1.8 4.9"/><rect x="3.5" y="12.5" width="17" height="5" rx="1.6"/><path d="M6 17.5v1.8M18 17.5v1.8M7 15h1.5M15.5 15H17"/>'],
+  간선용차: ['#0E9F6E', '<rect x="2.5" y="6" width="11.5" height="10" rx="1.2"/>', '<rect x="2.5" y="6" width="11.5" height="10" rx="1.2"/><path d="M14 9.5h3.6l3 3.2V16H14"/><circle cx="7" cy="17.6" r="1.7"/><circle cx="17" cy="17.6" r="1.7"/>'],
+  아이스크림3PL: ['#E5484D', '<path d="M7.2 11.5a4.8 4.8 0 0 1 9.6 0z"/>', '<path d="m8.2 11.5 3.8 9 3.8-9"/><path d="M7.2 11.5a4.8 4.8 0 0 1 9.6 0z"/>'],
+  식자재간선: ['#2F9E44', '<path d="M5 19.5C5 11.5 10 5.5 19 5c0 9-5.5 14.5-14 14.5z"/>', '<path d="M5 19.5C5 11.5 10 5.5 19 5c0 9-5.5 14.5-14 14.5z"/><path d="m5 19.5 8.5-8.5"/>'],
+  정직원: ['#6B7684', '<path d="M5 20a7 7 0 0 1 14 0z"/>', '<circle cx="12" cy="8.2" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0z"/>'],
+  기타: ['#6B7684', '<rect x="4" y="6" width="16" height="13" rx="2"/>', '<rect x="4" y="6" width="16" height="13" rx="2"/><path d="M4 10h16"/>'],
 };
-const icon = (svc, sz = 22) => { const x = ICO[svc] || ['#6B7684', '#F2F4F6', '<rect x="4" y="6" width="16" height="13" rx="2"/><path d="M4 10h16"/>']; return `<span class="ic" style="color:${x[0]};background:${x[0]}1A"><svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${x[2]}</svg></span>`; };
+const duoSvg = (x, sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" fill-opacity=".28" stroke="none">${x[1]}</g>${x[2]}</svg>`;
+const icon = (svc, sz = 24) => { const x = ICO[svc] || ICO.기타; return `<span class="ic" style="color:${x[0]};background:${x[0]}14">${duoSvg(x, sz)}</span>`; };
 const ST = { draft: '작성 중', submitted: '제출 · 확인 대기', returned: '수정 요청', confirmed: '확정' };
 
 let A = load(), D = null, cur = null, busy = false, dirty = false, saveT = 0, savedAt = null;
