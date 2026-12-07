@@ -525,6 +525,68 @@
   const SERVER = 'https://ridvdsluzfjxonqlavgm.supabase.co', KEY = 'sb_publishable_iP4DgQBqKFE_u7V929BCjw_CO4dxjWS';   // 공개용 키 — 위치 쓰기는 로그인 토큰이 있어야 함
   const SEND_MOVING = 120, SEND_IDLE = 300, REC_SEC = 30, REC_M = 40;   // 전송 주기(초)·기록 간격(초/미터)
   let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { cfg = {}; }
+  // 12/7 시안 계정 (상진님 · 대표님 보고용): 이름 wefun / 비밀번호 0000 → 서버에 아무것도 보내지 않고 폰 안의 가짜 자료로 전체 화면을 보여줌
+  //  · 실제 DB·딜리버리웹·위치 기록에 쓰지 않음 (fetch 를 가로채 가짜 응답) · 출발·작업 시작·완료 누르면 이 폰에서만 바뀜 (wr-demo-st)
+  const DEMO = () => !!cfg.demo;
+  if (cfg.demo) (function () {
+    const D0 = () => new Date().toLocaleDateString('sv-SE'), now = () => new Date().toISOString();
+    const at = (h, m) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString(); };
+    // [상온코드, 회사, 지점, 주소, 상온금액, 저온금액, 상온로케, 저온로케, 단계, 상태, 태그]
+    const S = [
+      ['30101', '에이원테크(주)', '(스낵)에이원테크_본사 7층', '서울 강남구 테헤란로 152 7층', 182400, 64300, '20019', '06060', 'DE', 'done', {}],
+      ['30102', '에이원테크(주)', '(스낵)에이원테크_본사 12층', '서울 강남구 테헤란로 152 12층', 96200, 31800, '20021', '06061', 'D', 'done', { conf: ['에이원테크_본사 7층'] }],
+      ['30103', '주식회사 블루오션랩', '(스낵)블루오션랩_역삼', '서울 강남구 역삼로 180 3층', 143900, 0, '20030', '', 'DS', 'done', {}],
+      ['30104', '한빛솔루션(주)', '(벤딩)한빛솔루션_스마트냉장고 A', '서울 강남구 선릉로 433 B1층', 0, 118500, '', '06072', 'D', 'work', {}],
+      ['30105', '그린필드컴퍼니', '(스낵)그린필드컴퍼니', '서울 강남구 삼성로 511 5층', 211700, 87600, '20044', '06075', 'DE', 'go', { voc: [{ d: '2026-12-03', t: '음료 유통기한 임박 상품 앞으로 진열 요청' }] }],
+      ['30106', '(주)스카이브릿지', '(스낵)스카이브릿지_삼성 9층', '서울 강남구 테헤란로 521 9층', 128300, 42100, '20051', '06080', 'D', '', { new: 1 }],
+      ['30107', '미래인더스트리(주)', '(스낵)미래인더스트리_본사', '서울 송파구 올림픽로 300 21층', 256800, 93400, '20058', '06084', 'DES', '', { chg: '김민수' }],
+      ['30108', '주식회사 오렌지북스', '(샵인샵)오렌지북스_잠실', '서울 송파구 송파대로 570 2층', 87500, 0, '20063', '', 'D', '', {}],
+      ['30109', '(주)퍼스트메디칼', '(스낵)퍼스트메디칼_문정', '서울 송파구 법원로 128 8층', 164200, 55900, '20070', '', 'DE', '', {}],
+      ['30110', '네오모빌리티(주)', '(벤딩)네오모빌리티_스마트냉동고', '서울 송파구 중대로 135 1층', 0, 72300, '', '06091', 'S', '', { frozen: 1 }]];
+    const K = 'wr-demo-st'; let st = {}; try { st = JSON.parse(localStorage.getItem(K) || '{}'); if (st.d !== D0()) st = { d: D0() }; } catch (e) { st = { d: D0() }; }
+    const save = () => { try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) { /* noop */ } };
+    const lat0 = 37.5045, lng0 = 127.0490;
+    const det = (s, i) => { const id = 900001 + i, o = st[id] || {}, init = s[9];
+      const done = o.done || init === 'done', task = o.task || init === 'work' || init === 'done', go = o.go || task || init === 'go';
+      return { detailId: id, id, orderId: 700001 + i, sequence: o.seq || i + 1, meridiem: i < 6 ? '오전' : '오후', stepCase: s[8], deliveryCycle: '매주',
+        examineYN: /E/.test(s[8]) ? 'Y' : 'N', stockSurveyYN: /S/.test(s[8]) ? 'Y' : 'N', coffeeMachineYN: 'N', startDeliveryAvailable: true,
+        deliveryStartAt: go ? (o.go || at(7, 20 + i * 12)) : null, taskStartAt: task ? (o.task || at(7, 35 + i * 12)) : null, doneYN: done ? 'Y' : 'N', taskDoneAt: done ? (o.done || at(7, 50 + i * 12)) : null,
+        notice: '', coordinate: { latitude: String(lat0 + (i % 5) * 0.004), longitude: String(lng0 + i * 0.006) },
+        branch: { branchId: 50001 + i, companyName: s[1], branchName: s[2], address: s[3], driveCourse: '강남A', parkingMemo: i % 3 === 0 ? '지하 2층 하역장 · 화물용 E/V 이용' : '건물 뒤편 주차 가능 (30분 무료)', entranceType: i % 4 === 0 ? '보안카드' : '', unableDeliveryTime: i === 6 ? '12:00 ~ 13:00' : '', workingTime: '09:00 ~ 18:00', branchMembers: [{ branchMemberName: '담당 매니저', cellphone: '010-0000-0000' }] } }; };
+    const sch = (d) => ({ id: 880001, deliveryDate: d || D0(), uniformYN: 'Y', driveCourse: '강남A', allSetMeridiem: true, deliveryManager: { name: cfg.n, avgScore: 4.9, agreeToTerms: 'Y' }, details: S.map(det) });
+    const recs = () => S.map((s, i) => { const o = st['ck' + i] || {}, pre = !o.un; return { id: 'demo' + i, code: s[0], name: s[2], addr: s[3], course: '강남A', amb: s[6], chl: s[7], needA: !!s[4], needC: !!s[5], ckA: !!s[4] && (pre || !!o.A), ckC: !!s[5] && (pre || !!o.C), amtA: s[4], amtC: s[5], frozen: !!s[10].frozen }; });
+    const prog = (R) => ({ ambient_total: R.filter((r) => r.needA).length, ambient_done: R.filter((r) => r.ckA).length, chilled_total: R.filter((r) => r.needC).length, chilled_done: R.filter((r) => r.ckC).length });
+    const flags = () => { const f = {}; S.forEach((s) => { f[s[0]] = { cl: s[1] + ' - ' + s[2], amt: s[4] + s[5], addr: s[3], ...s[10] }; }); return f; };
+    const J = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { 'Content-Type': 'application/json' } });
+    const RPC = {
+      driver_consent_get: () => ({ ok: true, ver: '2026-11-21' }), my_loc_policy: () => ({ off: false }), drv_notice: () => null, my_start_place: () => null, car_tier: () => null,
+      my_status: () => ({ att: { in_at: at(6, 52) }, last_age_min: 1 }), my_vehicles: () => ({ mine: [], all: [] }), shop_plates: () => [], my_part_due: () => [], my_trip_logs: () => [],
+      day_flags_get: () => ({ flags: flags(), reads: [] }), client_addr_get: () => ({}), secure_codes: () => ({}), nodlv_my: () => [], memo_day: () => ({ new: {}, views: [] }), addr_day: () => ({}),
+      my_month: () => ({ courses: [{ shift: '주간', course: '강남A', days: 18, stops: 214, done: 214, photo: 212, bulk: 0, bad: 0, good: 4, mission: 214, arrive_days: 18, ex: 0, sec: 0 }], evals: [] })
+    };
+    const DMR = (b) => { const p = String(b.path || ''), m = String(b.method || 'GET').toUpperCase(), q = b.query || {};
+      if (b.op === 'login') return { type: 'ISSUED', token: { accessToken: 'demo', grantType: 'Bearer', refreshToken: 'demo' } };
+      if (b.op === 'upload') return { uploadUrl: '', contentLength: 1, originalFileName: 'demo.jpg', type: b.type || '' };
+      if (p === 'schedules') return sch(q.deliveryDate);
+      let x = p.match(/^schedules\/details\/(\d+)$/); if (x) return sch().details.find((y) => String(y.detailId) === x[1]) || null;
+      x = p.match(/^schedules\/details\/(\d+)\/(start-delivery|cancel-delivery|start-task|done-task)$/);
+      if (x) { const o = st[x[1]] = st[x[1]] || {}; if (x[2] === 'start-delivery') o.go = now(); else if (x[2] === 'cancel-delivery') delete o.go; else if (x[2] === 'start-task') o.task = now(); else o.done = now(); save(); return null; }
+      x = p.match(/^schedules\/details\/(\d+)\/tasks$/); if (x) { const y = sch().details.find((z) => String(z.detailId) === x[1]) || {}; return { scheduleDetail: { stepCase: y.stepCase, isLast: false, branch: y.branch, doneYN: y.doneYN }, stepInfo: { curStep: 1 }, memos: [] }; }
+      if (/sequences$/.test(p) && m === 'PATCH') { ((b.body && b.body.schedules) || []).forEach((s) => { const o = st[s.deliveryScheduleDetailId] = st[s.deliveryScheduleDetailId] || {}; if (s.sequence) o.seq = s.sequence; }); save(); return null; }
+      if (p === 'reference') return { content: [{ createAt: at(8, 0), contents: '하역장은 오전 10시 전까지만 사용 가능해요.', topFixed: true }], totalElements: 1 };
+      if (/images$|display$|^items$|^task-inspections\/coffee$/.test(p) && m === 'GET') return [];
+      return null; };
+    const of = window.fetch.bind(window);
+    window.fetch = async (u, o) => { const url = String(u && u.url || u), body = (() => { try { return JSON.parse((o && o.body) || '{}'); } catch (e) { return {}; } })();
+      if (url.indexOf('/functions/v1/dmproxy') >= 0) return J({ ok: true, status: 200, data: DMR(body) });
+      if (url.indexOf('/functions/v1/drv') >= 0) { if (body.act === 'check') { const i = +String(body.id).replace('demo', ''); const o2 = st['ck' + i] = st['ck' + i] || {}; o2[body.temp === 'chilled' || body.temp === 'C' ? 'C' : 'A'] = !!body.checked; o2.un = !body.checked; save(); }
+        const R = recs(); return J({ ok: true, records: R, progress: prog(R), departed: null, drivers: [] }); }
+      if (url.indexOf('/functions/v1/') >= 0) return J({ ok: true });
+      const r = url.match(/\/rest\/v1\/rpc\/([a-z_]+)/); if (r) { const f = RPC[r[1]]; return J(f ? f(body) : true); }
+      return of(u, o); };
+    document.addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.textContent = '시안 화면 · 실제 자료 아님'; b.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:99999;background:rgba(253,230,138,.92);color:#111;font:700 11px/1 sans-serif;padding:5px 8px;border-radius:8px;pointer-events:none'; document.body.appendChild(b); });
+    if (document.readyState !== 'loading') setTimeout(() => document.dispatchEvent(new Event('DOMContentLoaded')), 0);
+  })();
   const q = new URLSearchParams(location.search);
   // 링크 변수: n=기사이름 (이름만 미리 채움 · 로그인은 본인이)
   if (q.get('n') || q.get('v')) { if (q.get('n')) cfg.n = q.get('n'); if (q.get('v')) cfg.v = q.get('v'); try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (e) { /* noop */ } history.replaceState(null, '', location.pathname); }
@@ -632,8 +694,9 @@
   };
   $('s-ok').onclick = async () => {
     const n = $('s-n').value.trim(), pw = $('s-p').value.replace(/[^0-9]/g, '');
-    if (!selTeam) return alert('팀(스낵 / 편의점)을 먼저 골라 주세요');
+    if (!selTeam && !(n.toLowerCase() === 'wefun' && pw === '0000')) return alert('팀(스낵 / 편의점)을 먼저 골라 주세요');
     if (!n || !pw) return alert('이름과 휴대폰번호를 넣어 주세요');
+    if (n.toLowerCase() === 'wefun' && pw === '0000') { cfg = { n: 'wefun', tok: 'demo', team: 'snack', ph: '0000', demo: true, agree: AGREE_VER, v: cfg.v || '' }; localStorage.setItem(LS, JSON.stringify(cfg)); try { localStorage.setItem(LS + '-tl', 'snack'); } catch (e) { /* noop */ } location.reload(); return; }   // 12/7 시안 계정 (서버 안 거침)
     $('s-ok').disabled = true; $('s-ok').textContent = '확인 중…';
     try {
       let tok;
