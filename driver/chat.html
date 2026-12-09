@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16181B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon.svg?v=6" type="image/svg+xml">
+<title>위로드 배송 문의</title>
+<!-- 12/9 기사앱 단체방(베타): 기사·운송사 관리자 ↔ 슬랙 채널. 기존 기사웹(app.html)과 따로 동작 -->
+<style>
+:root{--bg:#16181B;--bg2:#1F2226;--bg3:#2A2E33;--line:#33383E;--tx:#F2F3F5;--tx2:#A9AFB7;--tx3:#737A83;--y:#F6DF00;--y2:#FFF27A;--red:#FF5A5F;--blue:#7FA7FF;--grn:#4FD18B}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.app{display:flex;flex-direction:column;height:100dvh;max-width:640px;margin:0 auto}
+header{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+header .back{width:36px;height:36px;border-radius:10px;font-size:22px;line-height:36px;color:var(--tx2)}
+header .tt{flex:1;min-width:0}
+header .tt b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header #sub{display:block;font-size:12px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--bg3);color:var(--tx2);white-space:nowrap}
+.pill.on{color:#0E2A1A;background:var(--grn)}
+.beta{font-size:10px;font-weight:800;color:#16181B;background:var(--y);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px}
+#list{flex:1;overflow-y:auto;padding:12px 12px 6px;overscroll-behavior:contain}
+.day{text-align:center;margin:14px 0 10px}
+.day span{font-size:12px;color:var(--tx2);background:var(--bg2);border-radius:99px;padding:3px 12px}
+.notice{margin:4px 0 14px;padding:10px 12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font-size:13px;color:var(--tx2)}
+.notice b{color:var(--tx)}
+.m{display:flex;gap:8px;margin:2px 0;align-items:flex-end}
+.m.me{flex-direction:row-reverse}
+.av{width:34px;height:34px;border-radius:12px;flex:none;display:grid;place-items:center;font-size:13px;font-weight:800;background:var(--bg3);color:var(--tx2);align-self:flex-start}
+.av.wf{background:var(--y);color:#16181B}
+.av.cr{background:#2D3A55;color:var(--blue)}
+.av.hide{visibility:hidden;height:0}
+.col{max-width:76%;display:flex;flex-direction:column;align-items:flex-start}
+.m.me .col{align-items:flex-end}
+.nm{font-size:12px;color:var(--tx2);margin:6px 0 3px 2px}
+.nm .org{color:var(--blue);font-weight:700}
+.nm .wf{color:var(--y);font-weight:700}
+.row{display:flex;gap:5px;align-items:flex-end}
+.m.me .row{flex-direction:row-reverse}
+.bb{padding:8px 11px;border-radius:4px 16px 16px 16px;background:var(--bg3);white-space:pre-wrap;word-break:break-word;font-size:15px;position:relative}
+.m.me .bb{background:var(--y);color:#16181B;border-radius:16px 4px 16px 16px}
+.m.wfm .bb{background:#2E2B12;border:1px solid #5A5320}
+.bb.urg{box-shadow:0 0 0 2px var(--red)}
+.urgtag{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:var(--red);border-radius:4px;padding:0 5px;margin-bottom:3px}
+.bb img{display:block;max-width:220px;max-height:260px;border-radius:10px;margin:2px 0}
+.bb .rq{font-size:12px;border-left:3px solid currentColor;opacity:.75;padding:1px 0 1px 7px;margin-bottom:5px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm{font-size:10.5px;color:var(--tx3);white-space:nowrap;flex:none;text-align:right;line-height:1.3}
+.tm .st{display:block;color:var(--tx3)}
+.tm .st.fail{color:var(--red)}
+.more{display:block;margin:0 auto 10px;font-size:12px;color:var(--tx2);background:var(--bg2);border-radius:99px;padding:5px 14px}
+footer{padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.rbar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--tx2);padding:2px 4px 8px}
+.rbar div{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbar button{font-size:18px;color:var(--tx3)}
+.inp{display:flex;gap:6px;align-items:flex-end}
+.ic{width:42px;height:42px;border-radius:12px;background:var(--bg2);font-size:19px;flex:none}
+.ic.urg-on{background:var(--red)}
+textarea{flex:1;min-height:42px;max-height:120px;resize:none;border:1px solid var(--line);background:var(--bg2);color:var(--tx);border-radius:14px;padding:10px 12px;font:inherit;outline:none}
+textarea:focus{border-color:#5B636C}
+.send{width:52px;height:42px;border-radius:12px;background:var(--y);color:#16181B;font-weight:800;flex:none}
+.send:disabled{opacity:.4}
+.urghint{font-size:12px;color:var(--red);padding:0 4px 6px;font-weight:700}
+/* 로그인 */
+.gate{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px}
+.gate h2{margin:0 0 6px;font-size:20px}
+.gate p{margin:0 0 16px;color:var(--tx2);font-size:14px}
+.gate input{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--tx);padding:0 14px;font:inherit;margin-bottom:10px;outline:none}
+.gate .tabs{display:flex;gap:6px;margin-bottom:14px}
+.gate .tabs button{flex:1;height:40px;border-radius:10px;background:var(--bg2);color:var(--tx2);font-weight:700}
+.gate .tabs button.on{background:var(--y);color:#16181B}
+.big{width:100%;height:50px;border-radius:12px;background:var(--y);color:#16181B;font-weight:800;font-size:16px}
+.err{color:var(--red);font-size:13px;min-height:18px;margin-top:8px}
+#viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:9}
+#viewer img{max-width:100%;max-height:100%}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#000c;color:#fff;font-size:13px;padding:8px 14px;border-radius:99px;z-index:8;display:none}
+.menu{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;z-index:7}
+.menu div{width:100%;max-width:640px;margin:0 auto;background:var(--bg2);border-radius:16px 16px 0 0;padding:8px 8px calc(12px + env(safe-area-inset-bottom))}
+.menu button{display:block;width:100%;height:50px;text-align:left;padding:0 16px;border-radius:10px;font-size:15px}
+.menu button:active{background:var(--bg3)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <button class="back" id="back" aria-label="뒤로">‹</button>
+    <div class="tt"><b id="title">배송 문의<span class="beta">시범</span></b><span id="sub">불러오는 중…</span></div>
+    <span class="pill" id="link">슬랙</span>
+  </header>
+  <div class="gate" id="gate" hidden>
+    <h2>배송 문의방</h2>
+    <p id="gtxt">기사님은 위로드 기사앱에 로그인한 뒤 이 화면을 열어 주세요. 운송사 관리자는 물류팀에 등록된 이름과 휴대폰번호로 들어옵니다.</p>
+    <div class="tabs"><button id="tb-d" class="on">기사</button><button id="tb-g">운송사 관리자</button></div>
+    <input id="g-n" placeholder="이름" autocomplete="name">
+    <input id="g-p" placeholder="휴대폰번호 (숫자만)" inputmode="numeric" autocomplete="tel">
+    <button class="big" id="g-ok">들어가기</button>
+    <div class="err" id="g-err"></div>
+  </div>
+  <div id="list" hidden></div>
+  <footer id="foot" hidden>
+    <div class="rbar" id="rbar" hidden><div id="rtxt"></div><button id="rx" aria-label="답장 취소">×</button></div>
+    <div class="urghint" id="uhint" hidden>🚨 긴급으로 보내면 슬랙에 전체 알림이 가요</div>
+    <div class="inp">
+      <button class="ic" id="pic" aria-label="사진">📷</button>
+      <button class="ic" id="urg" aria-label="긴급">🚨</button>
+      <textarea id="tx" rows="1" placeholder="문의사항을 남겨 주세요"></textarea>
+      <button class="send" id="send">전송</button>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+  </footer>
+</div>
+<div id="viewer"><img id="vimg" alt=""></div>
+<div class="menu" id="menu"><div><button id="mn-r">↩︎  답장하기</button><button id="mn-c">⧉  글 복사</button><button id="mn-x">닫기</button></div></div>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const SERVER = 'https://ridvdsluzfjxonqlavgm.supabase.co', KEY = 'sb_publishable_iP4DgQBqKFE_u7V929BCjw_CO4dxjWS';
+  const BR = SERVER + '/functions/v1/chatbridge';
+  const q = new URLSearchParams(location.search), ROOM = q.get('r') || 'beta';
+  const LSG = 'wr-chat-g';
+  let A = null;   // {kind, name, token}
+  let rows = [], lastId = 0, firstId = 0, me = null, reply = null, urgent = false, busy = false, timer = null, syncAt = 0, unseen = 0, menuRow = null;
+
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const linkify = (s) => esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:inherit">$1</a>');
+  const toast = (s) => { const t = $('toast'); t.textContent = s; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; }, 2200); };
+  async function rpc(fn, body) {
+    const r = await fetch(SERVER + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: JSON.stringify(body) });
+    const t = await r.text();
+    if (!r.ok) { let m = t; try { m = JSON.parse(t).message || t; } catch (e) { /* noop */ } const er = new Error(String(m).slice(0, 140)); er.status = r.status; throw er; }
+    return t ? JSON.parse(t) : null;
+  }
+  const P = (o) => Object.assign({ p_kind: A.kind, p_name: A.name, p_token: A.token, p_room: ROOM }, o || {});
+  function bridge(force) {
+    if (!A) return Promise.resolve();
+    syncAt = Date.now();
+    return fetch(BR, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ act: 'sync', kind: A.kind, name: A.name, token: A.token, room: ROOM, force: force ? '1' : '' }) })
+      .then((r) => r.json()).catch(() => null);
+  }
+
+  // ---- 로그인
+  function driverCfg() { try { const c = JSON.parse(localStorage.getItem('wr-driver') || '{}'); if (c.n && c.tok && !c.demo) return c; } catch (e) { /* noop */ } return null; }
+  function guestCfg() { try { const c = JSON.parse(localStorage.getItem(LSG) || '{}'); if (c.name && c.token && c.room === ROOM) return c; } catch (e) { /* noop */ } return null; }
+  let gateKind = 'd';
+  function showGate(msg, kind) {
+    $('gate').hidden = false; $('list').hidden = true; $('foot').hidden = true;
+    $('sub').textContent = '로그인이 필요해요';
+    if (kind) setGate(kind);
+    $('g-err').textContent = msg || '';
+  }
+  function setGate(k) { gateKind = k; $('tb-d').className = k === 'd' ? 'on' : ''; $('tb-g').className = k === 'g' ? 'on' : ''; $('g-ok').textContent = k === 'd' ? '기사로 들어가기' : '운송사 관리자로 들어가기'; }
+  $('tb-d').onclick = () => setGate('d'); $('tb-g').onclick = () => setGate('g');
+  $('g-ok').onclick = async () => {
+    const n = $('g-n').value.trim(), p = $('g-p').value.replace(/\D/g, '');
+    if (!n || !p) { $('g-err').textContent = '이름과 휴대폰번호를 넣어 주세요'; return; }
+    $('g-ok').disabled = true; $('g-err').textContent = '';
+    try {
+      if (gateKind === 'g') {
+        const r = await rpc('chat_guest_login', { p_room: ROOM, p_name: n, p_phone: p });
+        localStorage.setItem(LSG, JSON.stringify({ name: r.name, token: r.token, room: ROOM, org: r.org }));
+        A = { kind: 'g', name: r.name, token: r.token };
+      } else {
+        // 기사앱과 같은 로그인 (같은 폰이면 기사앱 로그인도 이걸로 바뀜)
+        const old = driverCfg() || {};
+        const tok = await rpc('driver_login_team', { p_name: n, p_pw: p, p_team: old.team || 'snack' });
+        if (!tok) throw new Error('이름 또는 휴대폰번호가 맞지 않아요');
+        localStorage.setItem('wr-driver', JSON.stringify(Object.assign({}, old, { n, tok, ph: p, team: old.team || 'snack' })));
+        A = { kind: 'd', name: n, token: tok };
+      }
+      await start();
+    } catch (e) { $('g-err').textContent = e.message; }
+    $('g-ok').disabled = false;
+  };
+
+  // ---- 화면
+  const dkey = (s) => new Date(s).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
+  const hm = (s) => new Date(s).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+  const initial = (r) => r.role === 'wefun' ? '위펀' : r.role === 'carrier' ? String(r.org || '운송').replace(/[\s()（）]/g, '').slice(0, 2) : String(r.who || '?').replace(/\s/g, '').slice(-2);
+  function nameLine(r) {
+    if (r.role === 'wefun') return '<span class="wf">위펀 물류</span>' + (r.who && r.who !== '위펀 물류' ? ' · ' + esc(r.who) : '');
+    if (r.role === 'carrier') return '<span class="org">' + esc(r.org || '운송사') + '</span> ' + esc(r.who);
+    return esc(r.who) + ' 기사';
+  }
+  function bubble(r) {
+    let h = '';
+    if (r.urgent) h += '<span class="urgtag">긴급</span><br>';
+    if (r.rq) h += '<div class="rq">↩︎ ' + esc(r.rq.who) + ': ' + esc(r.rq.body || (r.rq.photo ? '사진' : '')) + '</div>';
+    if (r.photo) h += '<img src="' + esc(r.photo) + '" alt="사진" loading="lazy" data-v="1">';
+    if (r.body) h += linkify(r.body);
+    return h;
+  }
+  function stLabel(r) {
+    if (!r.mine || r.src !== 'app') return '';
+    if (r.push_state === 'ok') return '';
+    if (r.push_state === 'fail') return '<span class="st fail">전송 실패 · 다시 시도 중</span>';
+    return '<span class="st">보내는 중</span>';
+  }
+  function render(keepBottom) {
+    const L = $('list'), atBottom = keepBottom || L.scrollHeight - L.scrollTop - L.clientHeight < 80, prevH = L.scrollHeight, prevTop = L.scrollTop;
+    let h = '';
+    if (firstId > 1 && rows.length >= 80) h += '<button class="more" id="more">이전 대화 더 보기</button>';
+    h += '<div class="notice"><b>배송 문의방 안내</b><br>배송 중 긴급 상황·고객사 문의를 남겨 주세요. 위펀 물류·센터·운송사 관리자가 함께 보고 답해요. 급한 일은 🚨 를 눌러 보내 주세요.</div>';
+    let lastDay = '', prev = null;
+    for (const r of rows) {
+      const d = dkey(r.at);
+      if (d !== lastDay) { h += '<div class="day"><span>' + esc(d) + '</span></div>'; lastDay = d; prev = null; }
+      const same = prev && prev.who === r.who && prev.role === r.role && (new Date(r.at) - new Date(prev.at)) < 180000 && !r.rq;
+      const cls = 'm' + (r.mine ? ' me' : '') + (r.role === 'wefun' && !r.mine ? ' wfm' : '');
+      const avc = r.role === 'wefun' ? 'wf' : r.role === 'carrier' ? 'cr' : '';
+      h += '<div class="' + cls + '" data-id="' + r.id + '">';
+      if (!r.mine) h += '<div class="av ' + avc + (same ? ' hide' : '') + '">' + esc(initial(r)) + '</div>';
+      h += '<div class="col">' + (!r.mine && !same ? '<div class="nm">' + nameLine(r) + '</div>' : '')
+        + '<div class="row"><div class="bb' + (r.urgent ? ' urg' : '') + '">' + bubble(r) + '</div><div class="tm">' + stLabel(r) + hm(r.at) + '</div></div></div></div>';
+      prev = r;
+    }
+    L.innerHTML = h;
+    const mo = $('more'); if (mo) mo.onclick = loadOlder;
+    if (atBottom) L.scrollTop = L.scrollHeight; else L.scrollTop = prevTop + (keepBottom === false ? L.scrollHeight - prevH : 0);
+  }
+  function merge(list) {
+    const map = new Map(rows.map((r) => [r.id, r]));
+    for (const r of list) map.set(r.id, r);
+    rows = [...map.values()].sort((a, b) => a.id - b.id);
+    if (rows.length) { lastId = Math.max(lastId, rows[rows.length - 1].id); firstId = rows[0].id; }
+  }
+  async function poll(force) {
+    if (!A || busy) return;
+    busy = true;
+    try {
+      if (force || Date.now() - syncAt > 5000) await bridge(force);
+      // 보내는 중인 내 글 상태도 갱신되도록, 마지막 보내는 중 글 바로 앞부터 다시 받음
+      const pend = rows.filter((r) => r.mine && r.src === 'app' && r.push_state !== 'ok');
+      const after = pend.length ? pend[0].id - 1 : lastId;
+      const n0 = lastId;
+      const j = await rpc('chat_list', P({ p_after: after }));
+      me = j.me; merge(j.rows || []);
+      const fresh = (j.rows || []).filter((r) => r.id > n0 && !r.mine).length;
+      if (fresh || pend.length || force) render();
+      if (fresh && document.hidden) { unseen += fresh; document.title = '(' + unseen + ') 위로드 배송 문의'; try { navigator.vibrate && navigator.vibrate(120); } catch (e) { /* noop */ } }
+    } catch (e) {
+      if (e.status && /로그인|참여자/.test(e.message)) { stop(); showGate(e.message, A.kind); A = null; }
+    }
+    busy = false;
+  }
+  async function loadOlder() {
+    try { const j = await rpc('chat_list', P({ p_after: 0, p_before: firstId })); if (!(j.rows || []).length) { toast('더 이전 대화가 없어요'); firstId = 1; } merge(j.rows || []); render(false); } catch (e) { toast(e.message); }
+  }
+  function stop() { clearInterval(timer); timer = null; }
+  async function start() {
+    const j = await rpc('chat_me', P());
+    me = j;
+    $('gate').hidden = true; $('list').hidden = false; $('foot').hidden = false;
+    $('title').textContent = j.title || '배송 문의';
+    $('sub').textContent = (j.role === 'carrier' ? (j.org || '운송사') + ' ' + j.who + ' 관리자' : j.who + ' 기사님') + ' · 모두 함께 보는 방';
+    $('link').textContent = j.linked ? '슬랙 연결됨' : '슬랙 연결 전'; $('link').className = 'pill' + (j.linked ? ' on' : '');
+    rows = []; lastId = 0;
+    const L = await rpc('chat_list', P({ p_after: 0 }));
+    merge(L.rows || []); render(true);
+    poll(true);
+    stop(); timer = setInterval(() => { if (!document.hidden) poll(false); }, 3000);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { unseen = 0; document.title = '위로드 배송 문의'; poll(true); } });
+
+  // ---- 보내기
+  const tx = $('tx');
+  tx.addEventListener('input', () => { tx.style.height = 'auto'; tx.style.height = Math.min(120, tx.scrollHeight) + 'px'; });
+  $('urg').onclick = () => { urgent = !urgent; $('urg').classList.toggle('urg-on', urgent); $('uhint').hidden = !urgent; };
+  function setReply(r) { reply = r; $('rbar').hidden = !r; if (r) { $('rtxt').textContent = '↩︎ ' + (r.role === 'wefun' ? '위펀 물류' : r.who) + '에게 답장: ' + (r.body || '사진'); tx.focus(); } }
+  $('rx').onclick = () => setReply(null);
+  async function send(photo) {
+    const body = tx.value.trim();
+    if (!body && !photo) return;
+    if (urgent && !confirm('긴급으로 보낼까요? 슬랙 채널 전체에 알림이 갑니다.')) return;
+    $('send').disabled = true;
+    try {
+      await rpc('chat_send', P({ p_body: body, p_urgent: urgent, p_reply_to: reply ? reply.id : null, p_photo: photo || null }));
+      tx.value = ''; tx.style.height = 'auto'; setReply(null);
+      if (urgent) $('urg').click();
+      const j = await rpc('chat_list', P({ p_after: lastId })); merge(j.rows || []); render(true);
+      bridge(true).then(() => poll(false));
+    } catch (e) { toast(e.message); }
+    $('send').disabled = false;
+  }
+  $('send').onclick = () => send(null);
+  tx.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); send(null); } });
+
+  // ---- 사진 (긴 변 1600px JPEG 로 줄여서)
+  $('pic').onclick = () => $('file').click();
+  $('file').onchange = async () => {
+    const f = $('file').files[0]; $('file').value = '';
+    if (!f) return;
+    toast('사진 올리는 중…');
+    try {
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); });
+      const s = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.82));
+      const fd = new FormData(); fd.append('act', 'photo'); fd.append('kind', A.kind); fd.append('name', A.name); fd.append('token', A.token); fd.append('room', ROOM); fd.append('file', blob, 'photo.jpg');
+      const r = await fetch(BR, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY }, body: fd }).then((x) => x.json());
+      if (!r.ok) throw new Error(r.error || '사진을 올리지 못했어요');
+      await send(r.url);
+    } catch (e) { toast(e.message || '사진을 올리지 못했어요'); }
+  };
+
+  // ---- 글 누르기: 사진 크게 / 답장·복사
+  $('list').addEventListener('click', (e) => {
+    if (e.target.matches('img[data-v]')) { $('vimg').src = e.target.src; $('viewer').style.display = 'flex'; return; }
+    if (e.target.closest('a')) return;
+    const m = e.target.closest('.bb'); if (!m) return;
+    const id = +m.closest('.m').dataset.id; menuRow = rows.find((r) => r.id === id); if (!menuRow) return;
+    $('menu').style.display = 'flex';
+  });
+  $('viewer').onclick = () => { $('viewer').style.display = 'none'; };
+  $('menu').onclick = (e) => { if (e.target === $('menu')) $('menu').style.display = 'none'; };
+  $('mn-x').onclick = () => { $('menu').style.display = 'none'; };
+  $('mn-r').onclick = () => { $('menu').style.display = 'none'; setReply(menuRow); };
+  $('mn-c').onclick = () => { $('menu').style.display = 'none'; try { navigator.clipboard.writeText(menuRow.body || ''); toast('복사했어요'); } catch (e) { /* noop */ } };
+  $('back').onclick = () => { if (history.length > 1) history.back(); else location.href = './' + (A && A.kind === 'd' ? '?t=' + ((driverCfg() || {}).team || 'snack') : ''); };
+
+  // ---- 시작: 기사앱 로그인 → 운송사 로그인 → 로그인 화면
+  (async function () {
+    const d = driverCfg(), g = guestCfg();
+    const tries = [];
+    if (q.get('as') !== 'g' && d) tries.push({ kind: 'd', name: d.n, token: d.tok });
+    if (g) tries.push({ kind: 'g', name: g.name, token: g.token });
+    let lastErr = '';
+    for (const t of tries) { A = t; try { await start(); return; } catch (e) { lastErr = e.message; A = null; } }
+    showGate(lastErr, q.get('as') === 'g' ? 'g' : 'd');
+    if (!lastErr) setGate(q.get('as') === 'g' ? 'g' : 'd');
+  })();
+})();
+</script>
+</body>
+</html>
