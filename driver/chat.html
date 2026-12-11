@@ -31,7 +31,9 @@ header #sub{display:block;font-size:12px;color:var(--tx3);white-space:nowrap;ove
 .m{display:flex;gap:8px;margin:2px 0;align-items:flex-end}
 .m.me{flex-direction:row-reverse}
 .av{width:34px;height:34px;border-radius:12px;flex:none;display:grid;place-items:center;font-size:13px;font-weight:800;background:var(--bg3);color:var(--tx2);align-self:flex-start}
-.av.wf{background:var(--y);color:#16181B}
+.av.wf{background:var(--y);color:#16181B;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.nm .wft{color:var(--tx3,#8B95A1);font-weight:500;font-size:11px}
 .av.cr{background:#2D3A55;color:var(--blue)}
 .av.hide{visibility:hidden;height:0}
 .col{max-width:76%;display:flex;flex-direction:column;align-items:flex-start}
@@ -124,6 +126,8 @@ textarea:focus{border-color:#5B636C}
   const q = new URLSearchParams(location.search), ROOM = q.get('r') || 'beta';
   const LSG = 'wr-chat-g';
   let A = null;   // {kind, name, token}
+  let PZ = { name: '로아', photo: '' };   // 12/12 위펀 물류 답변을 보여 줄 상담원 이름·사진 (서버 app_kv chat_persona)
+  const setPZ = (j) => { if (j && j.persona && j.persona.name) PZ = j.persona; return j; };
   let rows = [], lastId = 0, firstId = 0, me = null, reply = null, urgent = false, busy = false, timer = null, syncAt = 0, unseen = 0, menuRow = null;
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -180,9 +184,9 @@ textarea:focus{border-color:#5B636C}
   // ---- 화면
   const dkey = (s) => new Date(s).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
   const hm = (s) => new Date(s).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
-  const initial = (r) => r.role === 'wefun' ? '위펀' : r.role === 'carrier' ? String(r.org || '운송').replace(/[\s()（）]/g, '').slice(0, 2) : String(r.who || '?').replace(/\s/g, '').slice(-2);
+  const initial = (r) => r.role === 'wefun' ? PZ.name.slice(0, 2) : r.role === 'carrier' ? String(r.org || '운송').replace(/[\s()（）]/g, '').slice(0, 2) : String(r.who || '?').replace(/\s/g, '').slice(-2);
   function nameLine(r) {
-    if (r.role === 'wefun') return '<span class="wf">위펀 물류</span>' + (r.who && r.who !== '위펀 물류' ? ' · ' + esc(r.who) : '');
+    if (r.role === 'wefun') return '<span class="wf">' + esc(PZ.name) + '</span> <span class="wft">위펀 물류</span>';
     if (r.role === 'carrier') return '<span class="org">' + esc(r.org || '운송사') + '</span> ' + esc(r.who);
     return esc(r.who) + ' 기사';
   }
@@ -204,7 +208,7 @@ textarea:focus{border-color:#5B636C}
     const L = $('list'), atBottom = keepBottom || L.scrollHeight - L.scrollTop - L.clientHeight < 80, prevH = L.scrollHeight, prevTop = L.scrollTop;
     let h = '';
     if (firstId > 1 && rows.length >= 80) h += '<button class="more" id="more">이전 대화 더 보기</button>';
-    h += '<div class="notice"><b>배송 문의방 안내</b><br>배송 중 긴급 상황·고객사 문의를 남겨 주세요. 위펀 물류·센터·운송사 관리자가 함께 보고 답해요. 급한 일은 🚨 를 눌러 보내 주세요.</div>';
+    h += '<div class="notice"><b>배송 문의방 안내</b><br>배송 중 긴급 상황·고객사 문의를 남겨 주세요. ' + esc(PZ.name) + '(위펀 물류)·센터·운송사 관리자가 함께 보고 답해요. 급한 일은 🚨 를 눌러 보내 주세요.</div>';
     let lastDay = '', prev = null;
     for (const r of rows) {
       const d = dkey(r.at);
@@ -213,7 +217,7 @@ textarea:focus{border-color:#5B636C}
       const cls = 'm' + (r.mine ? ' me' : '') + (r.role === 'wefun' && !r.mine ? ' wfm' : '');
       const avc = r.role === 'wefun' ? 'wf' : r.role === 'carrier' ? 'cr' : '';
       h += '<div class="' + cls + '" data-id="' + r.id + '">';
-      if (!r.mine) h += '<div class="av ' + avc + (same ? ' hide' : '') + '">' + esc(initial(r)) + '</div>';
+      if (!r.mine) h += '<div class="av ' + avc + (same ? ' hide' : '') + '">' + (r.role === 'wefun' && PZ.photo ? '<img src="' + esc(PZ.photo) + '" alt="' + esc(PZ.name) + '">' : esc(initial(r))) + '</div>';
       h += '<div class="col">' + (!r.mine && !same ? '<div class="nm">' + nameLine(r) + '</div>' : '')
         + '<div class="row"><div class="bb' + (r.urgent ? ' urg' : '') + '">' + bubble(r) + '</div><div class="tm">' + stLabel(r) + hm(r.at) + '</div></div></div></div>';
       prev = r;
@@ -237,7 +241,7 @@ textarea:focus{border-color:#5B636C}
       const pend = rows.filter((r) => r.mine && r.src === 'app' && r.push_state !== 'ok');
       const after = pend.length ? pend[0].id - 1 : lastId;
       const n0 = lastId;
-      const j = await rpc('chat_list', P({ p_after: after }));
+      const j = setPZ(await rpc('chat_list', P({ p_after: after })));
       me = j.me; merge(j.rows || []);
       const fresh = (j.rows || []).filter((r) => r.id > n0 && !r.mine).length;
       if (fresh || pend.length || force) render();
@@ -248,7 +252,7 @@ textarea:focus{border-color:#5B636C}
     busy = false;
   }
   async function loadOlder() {
-    try { const j = await rpc('chat_list', P({ p_after: 0, p_before: firstId })); if (!(j.rows || []).length) { toast('더 이전 대화가 없어요'); firstId = 1; } merge(j.rows || []); render(false); } catch (e) { toast(e.message); }
+    try { const j = setPZ(await rpc('chat_list', P({ p_after: 0, p_before: firstId }))); if (!(j.rows || []).length) { toast('더 이전 대화가 없어요'); firstId = 1; } merge(j.rows || []); render(false); } catch (e) { toast(e.message); }
   }
   function stop() { clearInterval(timer); timer = null; }
   async function start() {
@@ -259,7 +263,7 @@ textarea:focus{border-color:#5B636C}
     $('sub').textContent = (j.role === 'carrier' ? (j.org || '운송사') + ' ' + j.who + ' 관리자' : j.who + ' 기사님') + ' · 모두 함께 보는 방';
     $('link').textContent = j.linked ? '슬랙 연결됨' : '슬랙 연결 전'; $('link').className = 'pill' + (j.linked ? ' on' : '');
     rows = []; lastId = 0;
-    const L = await rpc('chat_list', P({ p_after: 0 }));
+    const L = setPZ(await rpc('chat_list', P({ p_after: 0 })));
     merge(L.rows || []); render(true);
     poll(true);
     stop(); timer = setInterval(() => { if (!document.hidden) poll(false); }, 3000);
@@ -270,7 +274,7 @@ textarea:focus{border-color:#5B636C}
   const tx = $('tx');
   tx.addEventListener('input', () => { tx.style.height = 'auto'; tx.style.height = Math.min(120, tx.scrollHeight) + 'px'; });
   $('urg').onclick = () => { urgent = !urgent; $('urg').classList.toggle('urg-on', urgent); $('uhint').hidden = !urgent; };
-  function setReply(r) { reply = r; $('rbar').hidden = !r; if (r) { $('rtxt').textContent = '↩︎ ' + (r.role === 'wefun' ? '위펀 물류' : r.who) + '에게 답장: ' + (r.body || '사진'); tx.focus(); } }
+  function setReply(r) { reply = r; $('rbar').hidden = !r; if (r) { $('rtxt').textContent = '↩︎ ' + (r.role === 'wefun' ? PZ.name : r.who) + '에게 답장: ' + (r.body || '사진'); tx.focus(); } }
   $('rx').onclick = () => setReply(null);
   async function send(photo) {
     const body = tx.value.trim();
@@ -281,7 +285,7 @@ textarea:focus{border-color:#5B636C}
       await rpc('chat_send', P({ p_body: body, p_urgent: urgent, p_reply_to: reply ? reply.id : null, p_photo: photo || null }));
       tx.value = ''; tx.style.height = 'auto'; setReply(null);
       if (urgent) $('urg').click();
-      const j = await rpc('chat_list', P({ p_after: lastId })); merge(j.rows || []); render(true);
+      const j = setPZ(await rpc('chat_list', P({ p_after: lastId }))); merge(j.rows || []); render(true);
       bridge(true).then(() => poll(false));
     } catch (e) { toast(e.message); }
     $('send').disabled = false;
