@@ -2297,7 +2297,7 @@
   }
   const csHm = (x) => x ? new Date(x).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '—';
   const csPhotos = (code) => ((CS.j || {}).photos || []).filter((p) => p.code === code);
-  const csUrl = (p) => SERVER + '/storage/v1/object/public/notify/' + p.path;
+  const csUrl = (p) => p.local || (SERVER + '/storage/v1/object/public/notify/' + p.path);
   function csUi() {
     const j = CS.j, d = CS.d;
     $('cs-nm').textContent = cfg.n || '—'; $('cw-nm').textContent = cfg.n || '—';
@@ -2475,10 +2475,16 @@
     catch (e) { CS.j = null; $('cs-warn').hidden = false; $('cs-warn').textContent = /로그인/.test(e.message) ? '로그인이 만료됐어요. [팀 바꾸기]를 눌러 다시 로그인해 주세요.' : e.message; }
     CS.busy = false; csUi(); csApply(false);
   }
-  async function csShrink(f) {   // 사진을 긴 변 1600px JPEG로 줄여서 올림 (데이터 절약)
-    try { const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); });
-      const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); const b = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.82)); return b || f; } catch (e) { return f; }
+  async function csShrink(f) {   // 사진을 긴 변 1280px JPEG(품질 0.72)로 줄여서 올림 (12/14 Supabase 용량 절감, 이전 1600px·0.82)
+    const L = 1280, Q = 0.72;
+    try { let img;
+      try { img = await createImageBitmap(f); } catch (e) { img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); }); }
+      const k = Math.min(1, L / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); const b = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', Q)); if (b) return b; } catch (e) { /* 아래로 */ }
+    // 줄이지 못함 (주로 고효율 HEIC 사진) → 원본 그대로 올리되, 폰 설정 안내는 한 번만
+    try { if (/heic|heif/i.test(f.type || f.name || '') && !localStorage.getItem('wr-heic-tip')) { localStorage.setItem('wr-heic-tip', '1');
+      alert('이 폰은 사진이 "고효율(HEIC)"로 저장돼 용량이 커요.\n카메라 → 설정(톱니) → 고급 사진 옵션 → 고효율 사진을 꺼 주세요.\n(사진은 이번에도 정상으로 올라가요)'); } } catch (e) { /* noop */ }
+    return f;
   }
   async function csUpload(code, f) {
     const nvWas = NAV_ON && nvRun().on ? nvDone({ c: code }, nvRun()) : true;
@@ -2486,7 +2492,7 @@
     try { const b = await csShrink(f), fd = new FormData(); fd.append('name', cfg.n); fd.append('token', cfg.tok); fd.append('d', CS.d); fd.append('code', code); fd.append('file', b, code + '.jpg');
       const r = await fetch(SERVER + '/functions/v1/cvsphoto', { method: 'POST', headers: { apikey: KEY }, body: fd }), j = await r.json().catch(() => ({}));
       if (!j.ok) throw new Error(j.error || 'HTTP ' + r.status);
-      (CS.j.photos = CS.j.photos || []).push({ code, path: j.path, at: new Date().toISOString() }); }
+      (CS.j.photos = CS.j.photos || []).push({ code, path: j.path, at: new Date().toISOString(), local: URL.createObjectURL(b) }); }   // 12/14 방금 올린 사진은 폰 안의 사본으로 보여줌 (다시 내려받지 않음)
     catch (e) { alert('사진을 못 올렸어요: ' + e.message + '\n잠시 뒤 다시 눌러 주세요.'); }
     delete CS.up[code]; csUi();
     if (!nvWas && csPhotos(code).length) nvNext();   // 11/21 순서 주행: 이 점포 완료 → 다음 점포 안내 묻기
