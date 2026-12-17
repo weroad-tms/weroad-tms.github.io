@@ -2262,12 +2262,12 @@
     const d = list.find((x) => csDK(x) === want && x.name === base) || list.find((x) => x.name === base);
     return d ? d.name : '';
   }
-  function csStops(j) {   // 내 점포만 · 같은 점포 상온+저온 합침 · (상)은 매출만(착지 아님) · 순서는 관리자가 바꾼 순번 → 판매실적표 순서
+  function csStops(j) {   // 내 점포만 · 같은 점포 상온+저온 합침 · (상)도 착지(12/17) · 순서는 관리자가 바꾼 순번 → 판매실적표 순서
     const me = String(cfg.n || '').replace(/\s/g, ''), cfg2 = j.cfg || {}, M = new Map();
     for (const kind of ['상온', '저온']) (j.rows[kind] || []).forEach((r, i) => {
       const key = kind + '|' + r.c, fix = (cfg2.fix || {})[key], auto = fix || csDrvOf(cfg2, kind, r.lab), to = (j.asg || {})[key] || auto || r.lab;
       if (String(to || '').replace(/\s/g, '') !== me || (j.skip || {})[key]) return;
-      let st = M.get(r.c); const carry = csCarry(kind, r.lab) && !(j.asg || {})[key];
+      let st = M.get(r.c); const carry = false;   // 12/17 배차 화면 배정 기사 = 가는 기사 — (상) 저온도 착지 (예전: 매출만·착지 아님 → 저온만 있는 점포가 업무·길안내에서 빠짐)
       if (!st) { st = { c: r.c, n: r.n, a: { 상온: 0, 저온: 0 }, kinds: [], keys: [], carry, i: i + (kind === '저온' ? 1e5 : 0), o: (j.ord || {})[key], x: {} }; M.set(r.c, st); }
       else { st.carry = st.carry && carry; if (st.o == null && (j.ord || {})[key] != null) st.o = j.ord[key]; }
       st.a[kind] += r.a || 0; if (!st.kinds.includes(kind)) st.kinds.push(kind); st.keys.push(key); Object.assign(st.x, r.x || {});
