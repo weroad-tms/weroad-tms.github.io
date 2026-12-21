@@ -315,7 +315,7 @@ textarea:focus{border-color:#5B636C}
     const L = $('list'), atBottom = keepBottom || L.scrollHeight - L.scrollTop - L.clientHeight < 80, prevH = L.scrollHeight, prevTop = L.scrollTop;
     let h = '';
     if (firstId > 1 && rows.length >= 80) h += '<button class="more" id="more">이전 대화 더 보기</button>';
-    h += '<div class="notice"><b>배송 문의방 안내</b><br>배송 중 긴급 상황·고객사 문의를 남겨 주세요. ' + esc(PZ.name) + (/위펀/.test(PZ.name) ? '' : '(위펀 물류)') + '·센터·운송사 관리자가 함께 보고 답해요. 급한 일은 🚨 를 눌러 보내 주세요.</div>';
+    h += '<div class="notice"><b>배송 문의방 안내</b><br>배송 중 긴급 상황·고객사 문의를 남겨 주세요. ' + esc(PZ.name) + (/위펀/.test(PZ.name) ? '' : '(위펀 물류)') + '·센터·운송사 관리자가 보고 답해요. 다른 기사님은 내 문의를 볼 수 없어요. 급한 일은 🚨 를 눌러 보내 주세요.</div>';
     let lastDay = '', prev = null;
     for (const r of rows) {
       const d = dkey(r.at);
@@ -371,7 +371,7 @@ textarea:focus{border-color:#5B636C}
     me = j;
     $('gate').hidden = true; $('list').hidden = false; $('foot').hidden = false;
     $('title').textContent = j.title || '배송 문의';
-    $('sub').textContent = (j.role === 'carrier' ? (j.org || '운송사') + ' ' + j.who + ' 관리자' : j.who + ' 기사님') + ' · 모두 함께 보는 방';
+    $('sub').textContent = (j.role === 'carrier' ? (j.org || '운송사') + ' ' + j.who + ' 관리자 · 소속 기사 문의 전체' : j.who + ' 기사님 · 내 문의와 답변만 보여요');
     $('link').textContent = j.linked ? '슬랙 연결됨' : '슬랙 연결 전'; $('link').className = 'pill' + (j.linked ? ' on' : '');
     rows = []; lastId = 0;
     const L = setPZ(await rpc('chat_list', P({ p_after: 0 })));
