@@ -2572,7 +2572,7 @@
   $('top-lo').onclick = (e) => { if (confirm('정말 로그아웃을 하시겠어요?')) csOut(e); };
   if (CVS() && !$('main').hidden) { csApply(true); csLoad(false); }
   // ===== 12/14 배송 문의 메뉴 · 답변 알림 (시안 3)
-  //  · 문의방(chat.html)에 들어갈 수 있는 기사에게만 홈에 「배송 문의」 메뉴가 보임 — 방(daesan · changho · hotfix)마다 chat_me 로 물어 처음 되는 방 (되면 그날 하루, 안 되면 1시간 기억)
+  //  · 문의방(chat.html)에 들어갈 수 있는 기사에게만 홈에 「배송 문의」 메뉴가 보임 — 방(daesan · changho · hotfix)마다 chat_me 로 물어 처음 되는 방 (되면 그날 하루 기억, 안 되면 열 때마다 다시 확인)
   //  · 답변 알림: 내 문의에 달린 답글(위펀 물류 · 운송사)이 새로 오면 메뉴에 숫자 + 화면 위 알림 띠. 문의방을 열면 꺼짐 (chat.html 이 읽은 곳을 wr-chat-seen 에 기억)
   //  · 화면이 보이는 동안 1분에 한 번만 확인 (슬랙 새 글을 가져오라고 chatbridge sync 를 먼저 부름) · 로그인이 풀렸거나 방에서 빠졌으면 더 묻지 않음
   //  · ?chat=0 이면 이 기기만 끔, ?chat=1 다시 켬 · 시안 계정(wefun)과 관리자 계정에는 안 보임
@@ -2583,7 +2583,7 @@
   const CHAT_ON = () => { try { return localStorage.getItem('wr-chat') !== '0' && !!loggedIn() && !isMaster() && !DEMO(); } catch (e) { return false; } };
   const chP = (o) => Object.assign({ p_kind: 'd', p_name: cfg.n, p_token: cfg.tok }, o || {});
   async function chRoom() {
-    try { const c = JSON.parse(localStorage.getItem('wr-chat-room') || 'null'); if (c && c.n === cfg.n && (c.room ? c.d === today() : Date.now() - (c.at || 0) < 3600e3)) return c.room || ''; } catch (e) { /* noop */ }
+    try { const c = JSON.parse(localStorage.getItem('wr-chat-room') || 'null'); if (c && c.n === cfg.n && c.room && c.d === today()) return c.room; } catch (e) { /* noop */ }   // 12/21 「방 없음」은 기억하지 않음 → 소속을 넣으면 앱을 다시 여는 즉시 메뉴가 보임
     let room = '';
     for (const r of CHAT_ROOMS) {
       try { const me = await rpc('chat_me', chP({ p_room: r })); if (me) { room = r; break; } }
