@@ -323,7 +323,12 @@
   .mn-body .mn-at{font-size:14px;opacity:.75;margin:0 0 8px}.mn-body pre{white-space:pre-wrap;font:inherit;font-size:17px;line-height:1.6;margin:0;padding:12px;border-radius:10px;background:rgba(242,194,48,.12)}
   .mn-body details{margin-top:12px}.mn-body summary{font-size:14.5px;opacity:.8}.mn-body details pre{background:rgba(255,255,255,.06);font-size:15px;opacity:.8}
   .sh-btn.ok{background:rgba(255,255,255,.08);color:#C9CED4;font-weight:700}
-  #sh-prog{grid-template-columns:repeat(3,minmax(0,1fr))}#sh-prog .kv{min-width:0;padding:12px 10px}#sh-prog .kv b{font-size:15.5px;white-space:nowrap;letter-spacing:-.2px}
+  /* 12/14 배송 문의 메뉴 · 답변 알림 */
+.hm-bdg{flex:none;font-style:normal;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#FF3B30;color:#fff;font-size:14px;font-weight:800;display:grid;place-items:center}
+.chat-ban{position:fixed;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));z-index:65;display:flex;align-items:center;gap:10px;background:#F6DF00;color:#16181B;border-radius:14px;padding:10px 12px;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.chat-ban div{flex:1;min-width:0}.chat-ban b{display:block;font-size:15px}.chat-ban span{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-ban button{flex:none;border:0;border-radius:10px;padding:9px 12px;font:inherit;font-size:15px;font-weight:800;background:#16181B;color:#F6DF00}.chat-ban button.x{background:none;color:#16181B;padding:9px 6px;font-size:20px;line-height:1}
+#sh-prog{grid-template-columns:repeat(3,minmax(0,1fr))}#sh-prog .kv{min-width:0;padding:12px 10px}#sh-prog .kv b{font-size:15.5px;white-space:nowrap;letter-spacing:-.2px}
 </style>
 </head>
 <body>
@@ -359,10 +364,11 @@
 
 <div id="car-ov" class="car-ov" hidden><div class="car-h"><button id="car-x" aria-label="닫기"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="#EDEFF1" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b>내 차 고르기</b></div><div class="car-hero" id="car-hero"></div><div style="text-align:center;font-size:14px;color:#9AA0A6;margin-top:4px">홈 화면에 보일 차 색을 골라요</div><div class="car-g" id="car-g"></div><button class="car-ok" id="car-ok">이 차로 하기</button></div>
 <div class="upd" id="upd" hidden><span>새 버전이 나왔어요</span><button id="upd-b">업데이트</button></div>
+<div class="chat-ban" id="chat-ban" hidden><div><b id="chat-ban-t">답변이 왔어요</b><span id="chat-ban-s"></span></div><button type="button" id="chat-ban-b">보기</button><button type="button" class="x" id="chat-ban-x" aria-label="닫기">×</button></div>
 <button class="top-lo" id="top-lo" hidden>로그아웃</button>
 <div id="main" hidden>
   <div id="pd" hidden></div>
-  <div id="home"><div class="hm-nm" id="hm-nm">—</div><div class="hm-sub" id="hm-sub"></div><div class="hm-st" id="hm-st"><i></i><span id="hm-stt">—</span></div><div class="hm-car" id="hm-car"></div><button class="hm-chg" id="hm-chg">내 차 바꾸기</button><div class="hm-q" id="hm-q"></div><div class="hm-day" id="hm-day" hidden></div><div class="hm-rows" id="hm-rows"></div><button class="hm-chg" id="hm-loc">위치정보 동의 관리</button></div>
+  <div id="home"><div class="hm-nm" id="hm-nm">—</div><div class="hm-sub" id="hm-sub"></div><div class="hm-st" id="hm-st"><i></i><span id="hm-stt">—</span></div><div class="hm-car" id="hm-car"></div><button class="hm-chg" id="hm-chg">내 차 바꾸기</button><div class="hm-q" id="hm-q"></div><div class="hm-day" id="hm-day" hidden></div><div class="hm-rows" id="hm-chat-w" hidden><button class="hm-row" id="hm-chat" type="button"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" stroke="#A9AFB6" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>배송 문의</b><small id="hm-chat-s">긴급 상황 · 고객사 문의</small></span><i class="hm-bdg" id="hm-chat-n" hidden>0</i><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="#6B7178" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="hm-row" id="hm-rd" type="button"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4" stroke="#A9AFB6" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>재배송</b><small>재배송 완료 사진 보내기</small></span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="#6B7178" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="hm-rows" id="hm-rows"></div><button class="hm-chg" id="hm-loc">위치정보 동의 관리</button></div>
   <div id="hbk"><button id="hbk-b" aria-label="홈으로"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="#EDEFF1" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b id="hbk-t"></b></div>
   <div class="tabs"><button data-tab="cs" hidden>실적표</button><button data-tab="cw" hidden>업무</button><button data-tab="sh">실적표</button><button data-tab="loc">운행 시작</button><button data-tab="lc">상차</button><button data-tab="dl">배송</button><button class="on" data-tab="rec">퇴근</button><button data-tab="mm" hidden>내 운행 기록</button></div>
   <div id="t-cs" hidden>
@@ -812,7 +818,7 @@
 
 
   // 11/20 앱 안 업데이트: 서버의 새 index.html 빌드 번호가 다르면 [업데이트] 버튼 → 새로 불러오기 (홈 화면에 다시 추가할 필요 없음)
-  const BUILD = '20261130-3';
+  const BUILD = '20261218-1';
   try { document.getElementById('ver').textContent = 'v' + BUILD.slice(2, 8) + '-' + BUILD.split('-')[1]; } catch (e) {}
   async function updCheck() {
     try {
@@ -1327,10 +1333,44 @@
       for (const x of sv.slice(0, 10)) { const u = x.web || x.url || x.imageUrl || x.uri || (x.image && x.image.uri) || x.path || ''; if (u) try { h.push(await phHash(u)); } catch (e) { /* 서버 사진을 못 읽으면 이 폰 기록만 */ } } } catch (e) { /* noop */ }
     W.bh = { ty: bty, h }; return h;
   }
+  // 12/17 진열 전·후 사진은 그 자리에서 찍은 것만: 앨범 버튼을 없애고, 사진에 기록된 촬영 시각(EXIF)이 오래된 사진은 막음
+  //  · 나중에 몰아서 올리면 사진과 배송 기록이 안 맞는 문제 (안드로이드 위로드 앱은 촬영 버튼도 사진 선택 창이 떠서 이걸로 막음)
+  //  · 촬영 시각이 기록되지 않은 사진은 막지 않음 (카메라·폰마다 다름)
+  const PH_MAXAGE_MIN = 60;
+  async function phShotAt(f) {   // JPEG 의 촬영 시각(DateTimeOriginal, 없으면 DateTime) → Date 또는 null
+    try {
+      const b = new DataView(await f.slice(0, 196608).arrayBuffer());
+      if (b.getUint16(0) !== 0xFFD8) return null;
+      let o = 2;
+      while (o + 4 < b.byteLength) {
+        const mk = b.getUint16(o), len = b.getUint16(o + 2);
+        if (mk === 0xFFE1 && b.getUint32(o + 4) === 0x45786966) {   // 'Exif'
+          const t = o + 10, le = b.getUint16(t) === 0x4949, u16 = (x) => b.getUint16(x, le), u32 = (x) => b.getUint32(x, le);
+          const ifd = (base) => { const n = u16(base), out = {}; for (let i = 0; i < n; i++) { const e = base + 2 + i * 12; out[u16(e)] = e; } return out; };
+          const str = (e) => { const cnt = u32(e + 4), off = cnt > 4 ? t + u32(e + 8) : e + 8; let r = ''; for (let i = 0; i < cnt - 1 && off + i < b.byteLength; i++) r += String.fromCharCode(b.getUint8(off + i)); return r; };
+          const i0 = ifd(t + u32(t + 4)); let v = '';
+          if (i0[0x8769]) { const ex = ifd(t + u32(i0[0x8769] + 8)); if (ex[0x9003]) v = str(ex[0x9003]); }
+          if (!v && i0[0x0132]) v = str(i0[0x0132]);
+          const m = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(v);   // 폰의 현지 시각
+          return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null;
+        }
+        if ((mk & 0xFF00) !== 0xFF00 || mk === 0xFFDA) break;
+        o += 2 + len;
+      }
+    } catch (e) { /* 읽을 수 없으면 막지 않음 */ }
+    return null;
+  }
   async function dmWkFiles(files) {
     const W = DM.wk; if (!W || !W.imgs) return;
     const ty = (W.steps && W.steps[W.idx] && W.steps[W.idx][1]) || '', bty = PH_PAIR[ty];
     let fs = [...files].slice(0, DM_MAXIMG - W.imgs.length); if (fs.length < files.length) alert(`사진은 ${DM_MAXIMG}장까지 올릴 수 있어요`);
+    const ats = await Promise.all(fs.map((f) => phShotAt(f)));
+    const old = fs.filter((f, i) => ats[i] && Date.now() - ats[i].getTime() > PH_MAXAGE_MIN * 60e3);
+    if (old.length) {
+      const a = ats[fs.indexOf(old[0])];
+      alert(`${a.getMonth() + 1}/${a.getDate()} ${('0' + a.getHours()).slice(-2)}:${('0' + a.getMinutes()).slice(-2)}에 찍은 사진이에요.\n찍은 지 ${PH_MAXAGE_MIN}분이 지난 사진은 올릴 수 없어요.\n\n지금 그 자리에서 [📷 촬영]으로 다시 찍어 주세요.`);
+      fs = fs.filter((f) => !old.includes(f)); if (!fs.length) return dmUi();
+    }
     const hs = await Promise.all(fs.map((f) => phHash(f).catch(() => '')));
     if (bty) {   // 진열 후(또는 청소 후) 단계: 진열 전 사진과 같은 사진은 올리지 않음
       const bh = await phBefore(W, bty), same = fs.filter((f, i) => hs[i] && bh.some((b) => phSame(b, hs[i])));
@@ -1389,9 +1429,9 @@
       const n = W.imgs.length, ok = W.imgs.filter((e) => e.st === 'ok').length, up = W.imgs.some((e) => e.st === 'up');
       const olds = W.old.map((o) => `<div class="ok${W.del.includes(o.id) ? ' gone' : ''}">${o.url ? `<img src="${esc(o.url)}" alt="">` : '<em>저장된 사진</em>'}<button type="button" data-dm="oldx" data-id="${esc(o.id)}" aria-label="${W.del.includes(o.id) ? '되살리기' : '사진 삭제'}">${W.del.includes(o.id) ? '↺' : '×'}</button>${W.del.includes(o.id) ? '<em>지울 사진</em>' : ''}</div>`).join('');
       body = `${W.old.length ? '<p class="dm-hint">이미 올린 사진이에요. ×로 지우거나 새로 추가할 수 있어요.</p>' : ''}<div class="dm-ph">${olds}${W.imgs.map((e, i) => `<div class="${e.st}"><img src="${e.url}" alt=""><button type="button" data-dm="imgx" data-id="${i}" aria-label="사진 삭제">×</button>${e.st === 'up' ? '<em>올리는 중</em>' : e.st === 'err' ? '<em>실패</em>' : ''}</div>`).join('')}</div>
-        ${n < DM_MAXIMG ? `<div class="dm-row"><label class="dm-btn y">촬영<input type="file" accept="image/*" capture="environment" hidden></label><label class="dm-btn">앨범에서<input type="file" accept="image/*" multiple hidden></label></div>` : ''}
+        ${n < DM_MAXIMG ? `<div class="dm-row"><label class="dm-btn y">📷 촬영<input type="file" accept="image/*" capture="environment" hidden></label></div>` : ''}
         ${W.sec ? `<div class="card msg" style="margin:8px 0">보안기업이에요. 사진 촬영이 안 되면 아래 버튼을 눌러 주세요.<br><button type="button" class="dm-btn" data-dm="nophoto" style="margin-top:8px">📵 사진 촬영 불가</button></div>` : ''}
-        <p class="dm-hint">최대 ${DM_MAXIMG}장${W.imgs.some((e) => e.st === 'err') ? ' · 실패한 사진은 ×로 지우고 다시 올려 주세요' : ''}</p>
+        <p class="dm-hint">그 자리에서 찍은 사진만 올릴 수 있어요 · 최대 ${DM_MAXIMG}장${W.imgs.some((e) => e.st === 'err') ? ' · 실패한 사진은 ×로 지우고 다시 올려 주세요' : ''}</p>
         <button type="button" class="dm-go" data-dm="send" ${(ok || W.old.length) && !up ? '' : 'disabled'}>${W.old.length ? `${esc(DM_IMG[ty][1])} 사진 고치고 다음` : `${esc(DM_IMG[ty][1])} 사진 등록하기${ok ? ` (${ok}장)` : ''}`}</button>`;
     } else if (k === 'insp') {
       const left = W.insp.filter((x) => !x.qty).length, pcs = W.insp.reduce((a, x) => a + x.max, 0), g = {};
@@ -2531,7 +2571,63 @@
   $('top-lo').hidden = $('main').hidden;
   $('top-lo').onclick = (e) => { if (confirm('정말 로그아웃을 하시겠어요?')) csOut(e); };
   if (CVS() && !$('main').hidden) { csApply(true); csLoad(false); }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { rFlush(); aLoad(); } });
+  // ===== 12/14 배송 문의 메뉴 · 답변 알림 (시안 3)
+  //  · 문의방(chat.html)에 들어갈 수 있는 기사에게만 홈에 「배송 문의」 메뉴가 보임 — 방(daesan · changho · hotfix)마다 chat_me 로 물어 처음 되는 방 (되면 그날 하루, 안 되면 1시간 기억)
+  //  · 답변 알림: 내 문의에 달린 답글(위펀 물류 · 운송사)이 새로 오면 메뉴에 숫자 + 화면 위 알림 띠. 문의방을 열면 꺼짐 (chat.html 이 읽은 곳을 wr-chat-seen 에 기억)
+  //  · 화면이 보이는 동안 1분에 한 번만 확인 (슬랙 새 글을 가져오라고 chatbridge sync 를 먼저 부름) · 로그인이 풀렸거나 방에서 빠졌으면 더 묻지 않음
+  //  · ?chat=0 이면 이 기기만 끔, ?chat=1 다시 켬 · 시안 계정(wefun)과 관리자 계정에는 안 보임
+  const CHAT_ROOMS = ['daesan', 'changho', 'hotfix'];
+  const CH = { room: '', n: 0, top: 0, fresh: [], busy: false, dead: false, at: 0, shut: 0 };
+  try { const v = q.get('chat'); if (v === '1' || v === '0') localStorage.setItem('wr-chat', v); } catch (e) { /* noop */ }
+  try { CH.shut = +sessionStorage.getItem('wr-chat-shut') || 0; } catch (e) { /* noop */ }
+  const CHAT_ON = () => { try { return localStorage.getItem('wr-chat') !== '0' && !!loggedIn() && !isMaster() && !DEMO(); } catch (e) { return false; } };
+  const chP = (o) => Object.assign({ p_kind: 'd', p_name: cfg.n, p_token: cfg.tok }, o || {});
+  async function chRoom() {
+    try { const c = JSON.parse(localStorage.getItem('wr-chat-room') || 'null'); if (c && c.n === cfg.n && (c.room ? c.d === today() : Date.now() - (c.at || 0) < 3600e3)) return c.room || ''; } catch (e) { /* noop */ }
+    let room = '';
+    for (const r of CHAT_ROOMS) {
+      try { const me = await rpc('chat_me', chP({ p_room: r })); if (me) { room = r; break; } }
+      catch (e) { if (e instanceof TypeError || /로그인/.test(e.message)) return ''; }   // 통신이 안 되거나 로그인이 풀렸으면 기억하지 않고 다음에 다시
+    }
+    try { localStorage.setItem('wr-chat-room', JSON.stringify({ n: cfg.n, d: today(), at: Date.now(), room })); } catch (e) { /* noop */ }
+    return room;
+  }
+  const chSeenAll = () => { try { const o = JSON.parse(localStorage.getItem('wr-chat-seen') || '{}') || {}; return o._n === cfg.n ? o : { _n: cfg.n }; } catch (e) { return { _n: cfg.n }; } };
+  const chSeen = () => +chSeenAll()[CH.room] || 0;
+  function chUi() {
+    const w = $('hm-chat-w'); if (!w) return;
+    w.hidden = !CH.room;
+    $('hm-chat-s').textContent = CH.n ? `새 답변 ${CH.n}개` : '긴급 상황 · 고객사 문의';
+    $('hm-chat-n').hidden = !CH.n; $('hm-chat-n').textContent = CH.n > 99 ? '99+' : CH.n;
+    const show = CH.n > 0 && CH.top > CH.shut, l = CH.fresh[CH.fresh.length - 1];
+    $('chat-ban').hidden = !show || !l;
+    if (show && l) { $('chat-ban-t').textContent = (l.role === 'wefun' ? '물류팀' : l.role === 'carrier' ? '운송사' : '') + ' 답변이 왔어요'; $('chat-ban-s').textContent = String(l.body || (l.photo ? '사진' : '')).replace(/\s+/g, ' ').slice(0, 60); }
+  }
+  async function chPoll(force) {
+    if (!CH.room || CH.busy || CH.dead || document.hidden || (!force && Date.now() - CH.at < 20e3)) return;
+    CH.busy = true; CH.at = Date.now();
+    try {
+      await fetch(SERVER + '/functions/v1/chatbridge', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ act: 'sync', kind: 'd', name: cfg.n, token: cfg.tok, room: CH.room }) }).catch(() => null);
+      const seen = chSeen(), j = await rpc('chat_list', chP({ p_room: CH.room, p_after: seen })), rs = (j && j.rows) || [];
+      const top = rs.reduce((a, r) => Math.max(a, +r.id || 0), seen);
+      if (!seen) {   // 이 폰에서 처음: 지금까지 올라온 글은 읽은 것으로 치고 알림은 그다음 답변부터
+        const o = chSeenAll(); o[CH.room] = top; try { localStorage.setItem('wr-chat-seen', JSON.stringify(o)); } catch (e) { /* noop */ }
+        CH.fresh = []; CH.n = 0; CH.top = top;
+      } else {
+        const mine = new Set(rs.filter((r) => r.mine).map((r) => r.id));
+        CH.fresh = rs.filter((r) => !r.mine && r.id > seen && r.reply_to && (mine.has(r.reply_to) || (r.rq && String(r.rq.who || '').replace(/\s/g, '') === String(cfg.n || '').replace(/\s/g, ''))));
+        CH.n = CH.fresh.length; CH.top = top;
+      }
+    } catch (e) { if (/로그인|참여자/.test(e.message)) { CH.dead = true; CH.n = 0; CH.fresh = []; } }
+    CH.busy = false; chUi();
+  }
+  const chOpen = () => { if (CH.room) location.href = 'chat.html?r=' + encodeURIComponent(CH.room); };
+  $('hm-chat').onclick = chOpen; $('chat-ban-b').onclick = chOpen;
+  $('hm-rd').onclick = () => { if (CH.room) location.href = 'chat.html?r=' + encodeURIComponent(CH.room) + '&rd=1'; };   // 12/17 재배송 완료 보내기 (문의방의 재배송 창으로 바로)
+  $('chat-ban-x').onclick = () => { CH.shut = CH.top; try { sessionStorage.setItem('wr-chat-shut', String(CH.shut)); } catch (e) { /* noop */ } chUi(); };
+  if (CHAT_ON() && !$('main').hidden) chRoom().then((r) => { CH.room = r; chUi(); if (r) { chPoll(true); setInterval(() => chPoll(false), 60e3); } }).catch(() => { /* noop */ });
+  window.addEventListener('pageshow', () => { if (CH.room) chPoll(true); });   // 문의방에서 돌아오면 숫자를 바로 다시 셈
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { rFlush(); aLoad(); chPoll(false); } });
 })();
 </script>
 </body>
