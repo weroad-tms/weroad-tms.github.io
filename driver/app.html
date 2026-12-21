@@ -1364,13 +1364,6 @@
     const W = DM.wk; if (!W || !W.imgs) return;
     const ty = (W.steps && W.steps[W.idx] && W.steps[W.idx][1]) || '', bty = PH_PAIR[ty];
     let fs = [...files].slice(0, DM_MAXIMG - W.imgs.length); if (fs.length < files.length) alert(`사진은 ${DM_MAXIMG}장까지 올릴 수 있어요`);
-    const ats = await Promise.all(fs.map((f) => phShotAt(f)));
-    const old = fs.filter((f, i) => ats[i] && Date.now() - ats[i].getTime() > PH_MAXAGE_MIN * 60e3);
-    if (old.length) {
-      const a = ats[fs.indexOf(old[0])];
-      alert(`${a.getMonth() + 1}/${a.getDate()} ${('0' + a.getHours()).slice(-2)}:${('0' + a.getMinutes()).slice(-2)}에 찍은 사진이에요.\n찍은 지 ${PH_MAXAGE_MIN}분이 지난 사진은 올릴 수 없어요.\n\n지금 그 자리에서 [📷 촬영]으로 다시 찍어 주세요.`);
-      fs = fs.filter((f) => !old.includes(f)); if (!fs.length) return dmUi();
-    }
     const hs = await Promise.all(fs.map((f) => phHash(f).catch(() => '')));
     if (bty) {   // 진열 후(또는 청소 후) 단계: 진열 전 사진과 같은 사진은 올리지 않음
       const bh = await phBefore(W, bty), same = fs.filter((f, i) => hs[i] && bh.some((b) => phSame(b, hs[i])));
@@ -1431,7 +1424,7 @@
       body = `${W.old.length ? '<p class="dm-hint">이미 올린 사진이에요. ×로 지우거나 새로 추가할 수 있어요.</p>' : ''}<div class="dm-ph">${olds}${W.imgs.map((e, i) => `<div class="${e.st}"><img src="${e.url}" alt=""><button type="button" data-dm="imgx" data-id="${i}" aria-label="사진 삭제">×</button>${e.st === 'up' ? '<em>올리는 중</em>' : e.st === 'err' ? '<em>실패</em>' : ''}</div>`).join('')}</div>
         ${n < DM_MAXIMG ? `<div class="dm-row"><label class="dm-btn y">촬영<input type="file" accept="image/*" capture="environment" hidden></label><label class="dm-btn">앨범에서<input type="file" accept="image/*" multiple hidden></label></div>` : ''}
         ${W.sec ? `<div class="card msg" style="margin:8px 0">보안기업이에요. 사진 촬영이 안 되면 아래 버튼을 눌러 주세요.<br><button type="button" class="dm-btn" data-dm="nophoto" style="margin-top:8px">📵 사진 촬영 불가</button></div>` : ''}
-        <p class="dm-hint">찍은 지 60분이 지난 사진은 올릴 수 없어요 · 최대 ${DM_MAXIMG}장${W.imgs.some((e) => e.st === 'err') ? ' · 실패한 사진은 ×로 지우고 다시 올려 주세요' : ''}</p>
+        <p class="dm-hint">최대 ${DM_MAXIMG}장${W.imgs.some((e) => e.st === 'err') ? ' · 실패한 사진은 ×로 지우고 다시 올려 주세요' : ''}</p>
         <button type="button" class="dm-go" data-dm="send" ${(ok || W.old.length) && !up ? '' : 'disabled'}>${W.old.length ? `${esc(DM_IMG[ty][1])} 사진 고치고 다음` : `${esc(DM_IMG[ty][1])} 사진 등록하기${ok ? ` (${ok}장)` : ''}`}</button>`;
     } else if (k === 'insp') {
       const left = W.insp.filter((x) => !x.qty).length, pcs = W.insp.reduce((a, x) => a + x.max, 0), g = {};
