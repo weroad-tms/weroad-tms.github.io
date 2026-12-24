@@ -298,6 +298,8 @@
   .hm-q button.dn span{background:#1B3A2B}.hm-q button.dn span::after{content:'✓';position:absolute;margin:-30px 0 0 34px;width:20px;height:20px;border-radius:10px;background:#22C55E;color:#06210F;font-size:13px;font-weight:900;display:grid;place-items:center}.hm-q button span{position:relative}
   .fl-next{display:block;width:100%;margin:12px 0 4px;padding:16px;border:0;border-radius:14px;background:#F2C230;color:#17191C;font:inherit;font-size:18px;font-weight:900;cursor:pointer}.fl-next small{display:block;font-size:13.5px;font-weight:700;opacity:.75;margin-top:2px}
   .fl-ok{margin:10px 0;padding:12px 14px;border-radius:14px;background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.5);color:#BBF7D0;font-weight:800}
+  .once-c{display:inline-flex;align-items:center;gap:8px;margin:10px 0 2px;padding:9px 14px;border-radius:999px;background:#F2C230;color:#17191C;border:0;font:inherit;font-size:15.5px;font-weight:900;cursor:pointer}.once-c i{font-style:normal;font-size:12.5px;font-weight:700;opacity:.7}.once-t{display:inline-block;font-style:normal;margin-left:4px;padding:1px 7px;border-radius:999px;background:#F2C230;color:#17191C;font-size:12px;font-weight:900;vertical-align:1px}.fl-it .k.onc{color:#F2C230}.once-m{background:rgba(242,194,48,.16);outline:2px solid #F2C230;white-space:pre-wrap}
+  .once-pop{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:22px}.once-box{width:100%;max-width:440px;background:#1C1F23;border:2px solid #F2C230;border-radius:18px;padding:18px}.once-h{font-size:14px;font-weight:900;color:#F2C230;margin-bottom:4px}.once-n{font-size:17px;font-weight:900;color:#fff;margin-bottom:10px}.once-b{font-size:16.5px;line-height:1.6;color:#FFF3C4;font-weight:700;max-height:46vh;overflow:auto}.once-b p{margin:0 0 8px}.once-ok{margin-top:14px;width:100%;height:52px;border-radius:14px;border:0;background:#F2C230;color:#17191C;font:inherit;font-size:17px;font-weight:900;cursor:pointer}
   .fl-cur{border:2px solid #F2C230;border-radius:18px;padding:14px;margin:0 0 14px;background:#1C1F23}
   .fl-cur .fl-h{font-size:13px;font-weight:900;color:#F2C230;letter-spacing:.4px}.fl-cur .fl-n{font-size:22px;font-weight:900;margin:3px 0 2px;line-height:1.3}.fl-cur .fl-a{font-size:15px;color:#C9CED3}
   .fl-ck{margin-top:12px;border-radius:14px;background:#24282D;padding:12px}.fl-ck h4{margin:0 0 8px;font-size:16px}.fl-ck h4 small{display:block;font-size:13.5px;font-weight:600;color:#9AA0A6;margin-top:2px}
@@ -565,6 +567,8 @@
     const flags = () => { const f = {}; S.forEach((s) => { f[s[0]] = { cl: s[1] + ' - ' + s[2], amt: s[4] + s[5], addr: s[3], ...s[10] }; }); return f; };
     const J = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { 'Content-Type': 'application/json' } });
     const RPC = {
+      once_req_for: (b) => { const ak = st.once || {}; return [{ req_no: 'DEMO1', branch_id: '50001', body: '코카콜라 제로 1박스, 칠성사이다 1박스는 뜯지 않고 탕비실 왼쪽 선반 아래에 놔주세요. 빈 박스는 가져가 주세요.' }, { req_no: 'DEMO2', branch_id: '50004', body: '오늘은 고객사 휴무라 진열하지 말고 사무실 문 앞에 적재해 주세요.' }].filter((r) => (b.p_branch || []).includes(r.branch_id)).map((r) => ({ ...r, acked: !!ak[r.req_no] })); },   // 12/24 시안: 1회성 요청
+      once_ack_put: (b) => { st.once = st.once || {}; st.once[b.p_req_no] = 1; save(); return true; },
       driver_consent_get: () => ({ ok: true, ver: '2026-11-21' }), my_loc_policy: () => ({ off: false }), drv_notice: () => null, my_start_place: () => null, car_tier: () => null,
       my_status: () => ({ att: { in_at: at(6, 52) }, last_age_min: 1 }), my_vehicles: () => ({ mine: [], all: [] }), shop_plates: () => [], my_part_due: () => [], my_trip_logs: () => [],
       day_flags_get: () => ({ flags: flags(), reads: [] }), client_addr_get: () => ({}), secure_codes: () => ({}), nodlv_my: () => [], memo_day: () => ({ new: {}, views: [] }), addr_day: () => ({}),
@@ -818,7 +822,7 @@
 
 
   // 11/20 앱 안 업데이트: 서버의 새 index.html 빌드 번호가 다르면 [업데이트] 버튼 → 새로 불러오기 (홈 화면에 다시 추가할 필요 없음)
-  const BUILD = '20261218-1';
+  const BUILD = '20261224-1';
   try { document.getElementById('ver').textContent = 'v' + BUILD.slice(2, 8) + '-' + BUILD.split('-')[1]; } catch (e) {}
   async function updCheck() {
     try {
@@ -1473,7 +1477,7 @@
           const ref = DM.ref[db.branchId], notes = ref && Array.isArray(ref.content) ? ref.content : [];
           const mem = Array.isArray(db.branchMembers) ? db.branchMembers.filter((m) => m && m.cellphone) : [];
           const co = d.coordinate || {}, lat = +co.latitude, lng = +co.longitude;
-          det = `<div class="dm-d">
+          det = `<div class="dm-d">${onceOf(x).length ? `<div class="sec"><label style="color:#F2C230">💡 1회성 요청 · 이번 배송만</label><div class="memo once-m">${onceOf(x).map((r) => esc(r.body || '')).join('\n')}</div></div>` : ''}
             <div class="sec"><label>주소${adOf(x) ? ` <span class="ad-tag">주소 변경 · ${esc(mnAt(adOf(x).at))}</span>` : ''}</label>${esc(db.address || '-')}${adOf(x) && adOf(x).prev ? `<div style="opacity:.6;margin-top:2px">이전 주소: <s>${esc(adOf(x).prev)}</s></div>` : ''}</div>
             ${db.workingTime || db.unableDeliveryTime ? `<div class="sec"><label>근무 시간</label>${esc(db.workingTime || '-')}${db.unableDeliveryTime ? ` · <b style="color:#FDE68A">배송 불가 ${esc(db.unableDeliveryTime)}</b>` : ''}</div>` : ''}
             ${(() => { const bid = String(db.branchId || ''), nw = bid && (SH.mn[bid] || SH.mnSeen[bid]); const nd = mnNeed(x); return `<div class="sec${nw ? ' mn-sec' : ''}${nd ? ' ack-sec' : ''}"><label>주차/출입 참고사항${nw ? ` <span class="mn-tag">NEW · ${esc(mnAt(nw.at))} 변경</span>` : ''}</label><div class="memo">${db.parkingMemo ? esc(String(db.parkingMemo).replace(/\r\n/g, '\n')) : '등록된 주차/출입 참고사항이 없어요.'}</div>${nw && nw.prev ? `<details class="mn-prev"><summary>바뀌기 전 메모 보기</summary><div class="memo">${esc(nw.prev)}</div></details>` : ''}${nd ? '<div class="ack-down">읽은 뒤 맨 아래 <b>[확인했습니다]</b>를 눌러야 출발할 수 있어요 ↓</div>' : ''}</div>`; })()}
@@ -1494,6 +1498,7 @@
       return det;
   }
   function dmUi() {
+    try { onceNeed(); } catch (e) { /* 1회성 요청은 못 읽어도 배송 화면은 그대로 */ }
     const w = $('dm-w'); if (!w || w.hidden) return;
     if (DM.wk) return dmWkUi();
     const dd = DM.d || dmToday(), wk = [0, 6].includes(new Date(dd + 'T00:00:00Z').getUTCDay());
@@ -1518,12 +1523,48 @@
     }).join('');
   }
   // 11/26 새 흐름 배송 화면 — 맨 위 '지금 갈 곳' 한 곳 + 출발 전 확인(하나씩 체크) · 아래 남은 거래처
+  // ---- 12/24 1회성 요청: 물류패널 배송메모의 「1회성 요청」(서버 once_req)을 그 배송일에 그 거래처를 가는 기사에게 보여줌
+  //  · 지금 갈 곳 카드에 노란 버튼 → 누르면 팝업 → [확인했습니다]를 눌러야 「출발 전 확인」의 1회성 요청 항목이 체크됨(직접 체크 불가)
+  //  · 맞추는 값: 위펀오피스 거래처 ID(branchId) → 없으면 실적표 상온코드 · 서버 기능이 없거나 읽기에 실패하면 아무것도 안 뜸(기존 동작 그대로)
+  var ONCE = { d: '', rows: [], seen: {}, key: '' };
+  function onceNeed() { if (!DM.sch || !DM.d) return; const k = DM.d + '|' + (DM.at || 0) + '|' + ((DM.sch.details || []).length); if (ONCE.key === k) return; ONCE.key = k; onceLoad(); }   // 일정을 새로 읽을 때마다 한 번 (새로고침하면 새 요청도 다시 읽음)
+  async function onceLoad() {
+    if (isMaster() || !DM.d || !DM.sch || !Array.isArray(DM.sch.details)) return;
+    const d0 = DM.d;
+    try {
+      try { shDmMatch(); } catch (e) { /* 실적표 모듈은 아래에서 */ }
+      const br = [], cd = [];
+      for (const x of DM.sch.details) { const b = String(dmBr(x).branchId || ''); if (b) br.push(b); const c = (DM.code || {})[String(dmId(x))]; if (c) cd.push(String(c)); }
+      if (!br.length && !cd.length) { ONCE.d = d0; ONCE.rows = []; return; }
+      const j = await rpc('once_req_for', { p_name: cfg.n, p_token: cfg.tok, p_date: d0, p_branch: br, p_codes: cd });
+      if (DM.d !== d0) return;
+      const had = ONCE.rows.length; ONCE.d = d0; ONCE.rows = Array.isArray(j) ? j : [];
+      if (ONCE.rows.length || had) dmRender();
+    } catch (e) { log('1회성 요청 읽기 실패 ' + e.message); }
+  }
+  const onceOf = (x) => { if (!x || ONCE.d !== DM.d || !ONCE.rows.length) return []; const b = String(dmBr(x).branchId || ''), c = String((DM.code || {})[String(dmId(x))] || ''); return ONCE.rows.filter((r) => (b && String(r.branch_id || '') === b) || (c && (String(r.code_room || '') === c || String(r.code_cold || '') === c))); };
+  const onceDone = (x) => onceOf(x).every((r) => r.acked || ONCE.seen[r.req_no]);
+  function onceOpen(id) {
+    const x = ((DM.sch && DM.sch.details) || []).find((y) => String(dmId(y)) === String(id)), rs = onceOf(x); if (!rs.length) return;
+    let o = document.getElementById('once-pop'); if (o) o.remove();
+    o = document.createElement('div'); o.id = 'once-pop'; o.className = 'once-pop';
+    const b = dmBr(x);
+    o.innerHTML = `<div class="once-box"><div class="once-h">💡 1회성 요청 · ${esc(String(DM.d || '').slice(5).replace('-', '/'))} 배송만</div><div class="once-n">${esc(b.branchName || b.companyName || '거래처')}</div><div class="once-b">${rs.map((r) => `<p>${esc(r.body || '').replace(/\n/g, '<br>')}</p>`).join('')}</div><button type="button" class="once-ok">확인했습니다</button></div>`;
+    o.addEventListener('click', (ev) => {
+      if (ev.target === o) return o.remove();
+      if (!ev.target.closest('.once-ok')) return;
+      for (const r of rs) { if (!r.acked && !ONCE.seen[r.req_no]) { ONCE.seen[r.req_no] = 1; rpc('once_ack_put', { p_name: cfg.n, p_token: cfg.tok, p_req_no: r.req_no }).catch(() => { /* 기록 실패는 넘어감 */ }); } }
+      (FLK.ck[id] || (FLK.ck[id] = new Set())).add('once'); o.remove(); dmUi();
+    });
+    document.body.appendChild(o);
+  }
   var FLK = { ck: {}, ok: {} };   // ck[id] = 체크한 항목 키, ok[id] = [확인했어요] 누름 (그날 폰에 기억)
   function flOkGet(id) { if (FLK.ok[id]) return true; try { return localStorage.getItem('wr-fl-ok-' + (DM.d || L.d) + '-' + id) === '1'; } catch (e) { return false; } }
   function flOkSet(id) { FLK.ok[id] = true; try { localStorage.setItem('wr-fl-ok-' + (DM.d || L.d) + '-' + id, '1'); } catch (e) { /* noop */ } }
   function flRecOf(x) { try { shDmMatch(); const c = (DM.code || {})[String(dmId(x))]; return c ? L.recs.find((r) => String(r.code) === String(c)) || null : null; } catch (e) { return null; } }
   function flItems(x) {   // 출발 전에 하나씩 체크할 항목
     const id = dmId(x), b = dmBr(x), d = DM.det[id], db = d && !d._err ? dmBr(d) : b, r = flRecOf(x), f = (r && fOf(r)) || {}, it = [];
+    if (onceOf(x).length) it.push(['once', 'onc', '💡 1회성 요청', '눌러서 내용을 읽고 [확인했습니다]를 눌러 주세요.']);
     const ad = adOf(x); if (ad) it.push(['adr', 'adr', '주소 변경 · ' + mnAt(ad.at), `새 주소: ${esc(ad.addr || '')}${ad.prev ? `<br><s>이전: ${esc(ad.prev)}</s>` : ''}`]);
     const mn = mnOf(x), memo = db && db.parkingMemo ? String(db.parkingMemo).replace(/\r\n/g, '\n') : '';
     if (mn) it.push(['mn', 'mn', '메모NEW · 주차/출입 메모가 바뀌었어요 (' + mnAt(mn.at) + ')', `<div class="memo">${esc(memo || mn.memo || '')}</div>${mn.prev ? `<s>이전: ${esc(mn.prev)}</s>` : ''}`]);
@@ -1550,12 +1591,12 @@
     else {
       const id = dmId(cur), b = dmBr(cur), [sc, st] = dmState(cur), i = list.indexOf(cur), d = DM.det[id];
       const started = !!(cur.deliveryStartAt || cur.taskStartAt), ok = started || flOkGet(id);
-      h += `<div class="fl-cur"><div class="fl-h">지금 갈 곳 · 배송 ${i + 1}번</div><div class="fl-n">${esc(b.branchName || b.companyName || '거래처')}</div><div class="fl-a">${esc(b.address || '')}</div>${st ? `<div style="margin-top:8px"><span class="dm-st ${sc}">${esc(st)}</span></div>` : ''}`;
+      h += `<div class="fl-cur"><div class="fl-h">지금 갈 곳 · 배송 ${i + 1}번</div><div class="fl-n">${esc(b.branchName || b.companyName || '거래처')}</div><div class="fl-a">${esc(b.address || '')}</div>${st ? `<div style="margin-top:8px"><span class="dm-st ${sc}">${esc(st)}</span></div>` : ''}${onceOf(cur).length ? `<button type="button" class="once-c" data-once="${esc(id)}">💡 1회성 요청<i>${onceDone(cur) ? '확인함 · 다시 보기' : '눌러서 보기'}</i></button>` : ''}`;
       if (!ok) {
         if (!d) { h += '<div class="fl-ck"><h4>출발 전 확인</h4><div class="dm-d">불러오는 중…</div></div>'; setTimeout(() => flPrep(cur), 0); }
         else {
           if (d && !d._err && dmBr(d).branchId && !DM.ref[dmBr(d).branchId]) setTimeout(() => flPrep(cur), 0);
-          const it = flItems(cur), ck = FLK.ck[id] || (FLK.ck[id] = new Set()), all = it.every(([k]) => ck.has(k));
+          const it = flItems(cur), ck = FLK.ck[id] || (FLK.ck[id] = new Set()); if (onceOf(cur).length && onceDone(cur)) ck.add('once'); const all = it.every(([k]) => ck.has(k));
           h += `<div class="fl-ck"><h4>출발 전 확인 (${it.filter(([k]) => ck.has(k)).length}/${it.length})<small>항목을 하나씩 읽고 눌러 체크해 주세요. 다 체크해야 [확인했어요]를 누를 수 있어요.</small></h4>${it.map(([k, c, t, body]) => `<button type="button" class="fl-it${ck.has(k) ? ' on' : ''}" data-flck="${esc(k)}" data-id="${esc(id)}"><span class="bxk">${ck.has(k) ? '✓' : ''}</span><span><b class="k ${c}">${t}</b>${body}</span></button>`).join('') || '<div class="dm-d">특별히 확인할 항목이 없어요.</div>'}<button type="button" class="fl-go" data-flok="${esc(id)}" ${all ? '' : 'disabled'}>${all ? '확인했어요' : `${it.length - it.filter(([k]) => ck.has(k)).length}개 더 체크해 주세요`}</button></div>`;
         }
       } else h += dmActsHtml(cur, id, today, false, '');
@@ -1563,7 +1604,7 @@
     }
     const rest = list.filter((x) => x !== cur);
     if (rest.length) h += `<div class="fl-rest">${cur ? '그다음 거래처' : '오늘 배송'} ${rest.length}곳</div>` + rest.map((x) => { const id = dmId(x), b = dmBr(x), [sc, st] = dmState(x), open = DM.open === String(id), d = DM.det[id] || null;
-      return `<div class="dm-it${x.doneYN === 'Y' ? ' done' : ''}${ndOf(x) ? ' nd' : ''}" data-dm="open" data-id="${esc(id)}"><div class="dm-h"><span class="n">${list.indexOf(x) + 1}</span><div class="t"><b>${esc(b.branchName || b.companyName || '거래처')}</b><span>${esc(b.address || '')}</span></div>${st ? `<span class="dm-st ${sc}">${esc(st)}</span>` : ''}</div>${open ? dmDetHtml(x, d, dmBr(d || x), id, today, false, '') : ''}</div>`; }).join('');
+      return `<div class="dm-it${x.doneYN === 'Y' ? ' done' : ''}${ndOf(x) ? ' nd' : ''}" data-dm="open" data-id="${esc(id)}"><div class="dm-h"><span class="n">${list.indexOf(x) + 1}</span><div class="t"><b>${esc(b.branchName || b.companyName || '거래처')}${onceOf(x).length ? ' <i class="once-t">💡 1회성</i>' : ''}</b><span>${esc(b.address || '')}</span></div>${st ? `<span class="dm-st ${sc}">${esc(st)}</span>` : ''}</div>${open ? dmDetHtml(x, d, dmBr(d || x), id, today, false, '') : ''}</div>`; }).join('');
     w.innerHTML = h;
   }
   // 점검용 [원본 복사]: ?dm=1 로 연 폰 + 시범 기사 (홈 화면 앱은 주소를 못 바꿔서)
@@ -1572,6 +1613,8 @@
   $('dm-w').onclick = (ev) => dmClick(ev);
   async function dmClick(ev) {
     const fc = ev.target.closest('[data-flcard]'); if (fc) { ev.stopPropagation(); const r = L.recs.find((y) => String(y.code) === fc.dataset.flcard); if (r) flCardOpen(r); return; }
+    const oc = ev.target.closest('[data-once]'); if (oc) { ev.stopPropagation(); return onceOpen(oc.dataset.once); }
+    const fk0 = ev.target.closest('[data-flck="once"]'); if (fk0) return onceOpen(fk0.dataset.id);
     const fk = ev.target.closest('[data-flck]'); if (fk) { const s0 = FLK.ck[fk.dataset.id] || (FLK.ck[fk.dataset.id] = new Set()); if (s0.has(fk.dataset.flck)) s0.delete(fk.dataset.flck); else s0.add(fk.dataset.flck); return dmUi(); }
     const fo = ev.target.closest('[data-flok]'); if (fo) { if (fo.disabled) return; const id0 = fo.dataset.flok, x0 = dmItem(id0); flOkSet(id0); if (x0) { mnViewed(x0); const r = flRecOf(x0); if (r && reqOf(r) && !SH.reads.has(String(r.code))) { SH.reads.add(String(r.code)); rpc('card_read', { p_name: cfg.n, p_token: cfg.tok, p_date: L.d, p_code: String(r.code) }).catch(() => {}); } } return dmUi(); }
     const fg = ev.target.closest('[data-flgo]'); if (fg) return showTab(fg.dataset.flgo);
