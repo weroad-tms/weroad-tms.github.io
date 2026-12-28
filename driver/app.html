@@ -880,7 +880,7 @@
 
 
   // 11/20 앱 안 업데이트: 서버의 새 index.html 빌드 번호가 다르면 [업데이트] 버튼 → 새로 불러오기 (홈 화면에 다시 추가할 필요 없음)
-  const BUILD = '20261228-2';
+  const BUILD = '20261228-3';
   try { document.getElementById('ver').textContent = 'v' + BUILD.slice(2, 8) + '-' + BUILD.split('-')[1]; } catch (e) {}
   async function updCheck() {
     try {
@@ -1971,7 +1971,7 @@
     const lnm = (r) => { if (SH.fd !== L.d) return r.name; const cl = String((SH.flags[String(r.code)] || {}).cl || ''), k = cl.indexOf(' - '); return (k >= 0 ? cl.slice(k + 3) : cl) || r.name; };   // 11/22 실적표와 같은 이름 (위펀오피스 기준정보)
     $('lc-list').innerHTML = rs.map((r) => { const done = (!r.needA || r.ckA) && (!r.needC || r.ckC);
       return `<div class="lc ${done && (r.needA || r.needC) ? 'done' : ''}"><div class="lc-h"><span class="sq">${lcNo.get(r) || '·'}</span><b>${esc(lnm(r))}</b>${multi ? `<span class="lc-tg" style="background:#334155;color:#E2E8F0">${esc(String(r.course || '').replace(/^스\)/, ''))}</span>` : ''}${r.frozen ? '<span class="lc-tg fz">냉동</span>' : ''}${r.ice ? '<span class="lc-tg ic">얼음</span>' : ''}</div>${row(r, 'a')}${row(r, 'c')}${r.note ? `<div class="lc-nt">📝 ${esc(r.note)}</div>` : ''}</div>`; }).join('')
-      || (L.busy ? '<div class="card msg">불러오는 중…</div>' : `<div class="card msg">${isMaster() && !L.drv ? '위에서 기사를 골라 주세요.' : q ? '검색 결과가 없어요.' : dLbl(L.d) + ' 배정된 거래처가 아직 없어요. 풀필먼트 담당자가 로케이션을 넣으면 여기 떠요.'}</div>`);
+      || (L.busy ? '<div class="card msg">불러오는 중…</div>' : `<div class="card msg">${isMaster() && !L.drv ? '위에서 기사를 골라 주세요.' : q ? '검색 결과가 없어요.' : (L.pend === L.d ? dLbl(L.d) + ' 배차 확정 전이에요. 확정되면 여기에 보여요.' : dLbl(L.d) + ' 배정된 거래처가 아직 없어요. 풀필먼트 담당자가 로케이션을 넣으면 여기 떠요.')}</div>`);
   }
   async function lcLoad(fresh) {
     if (!loggedIn() || L.busy) return;
@@ -1981,6 +1981,7 @@
       // 오늘 배정이 없고 처음 열었으면 → 내일 것을 자동으로
       if (L.auto && !isMaster() && !j.records.length && L.d === today()) { const j2 = await drv({ act: 'list', date: addDay(L.d, 1) }); if (j2.records.length) { L.d = addDay(L.d, 1); j = j2; } }
       L.auto = false; L.recs = j.records || []; L.prog = j.progress; L.departed = j.departed; if (j.drivers) L.drivers = j.drivers;
+      L.pend = j.pending === true ? L.d : '';   // 12/28 내일 이후 날짜 · 위풀3.0 동선배치 전
     } catch (e) { $('lc-warn').hidden = false; $('lc-warn').textContent = '로케이션을 못 불러왔어요: ' + e.message; L.recs = []; }
     L.busy = false; lcUi(); if (!isMaster() && !CVS() && SH.fd !== L.d) shFlags().then(lcUi).catch(() => {});
   }
@@ -2354,7 +2355,7 @@
     const T = rs.reduce((o, r) => { const m = am(r); o.a += m.a || 0; o.c += m.c || 0; o.s += m.s || 0; return o; }, { a: 0, c: 0, s: 0 });
     const cell = (v) => v == null ? '—' : v ? won(v) : '0';
     $('sh-prog').innerHTML = rs.length ? `<div class="kv"><label>거래처</label><b>${rs.length}<i>곳</i></b></div><div class="kv"><label>상온</label><b>${won(T.a)}<i>원</i></b></div><div class="kv"><label>저온</label><b>${won(T.c)}<i>원</i></b></div><div class="kv"><label>합계</label><b style="color:#FDE68A">${won(T.s)}<i>원</i></b></div>${pend.cards.length ? `<div class="kv"><label>요약카드 확인</label><b>${pend.cards.length}곳 남음</b></div>` : ''}${pend.memos.length && !FL_ON() ? `<div class="kv"><label>메모 확인</label><b>${pend.memos.length}곳 남음</b></div>` : ''}` : '';
-    if (!rs.length) { $('sh-list').innerHTML = SH.busy || L.busy ? '<div class="card msg">불러오는 중…</div>' : `<div class="card msg">${dLbl(L.d)} 배정된 거래처가 아직 없어요.</div>`; return; }
+    if (!rs.length) { $('sh-list').innerHTML = SH.busy || L.busy ? '<div class="card msg">불러오는 중…</div>' : `<div class="card msg">${L.pend === L.d ? dLbl(L.d) + ' 배차 확정 전이에요. 확정되면 여기에 보여요.' : dLbl(L.d) + ' 배정된 거래처가 아직 없어요.'}</div>`; return; }
     // 착지 수에 맞춰 글씨 크기 자동 (8곳 이하 크게 → 20곳이면 작게)
     const n = rs.length, z = n <= 8 ? 1 : n >= 20 ? 0.78 : 1 - (n - 8) * 0.22 / 12;
     const dmOk = shDmOn(), MT = dmOk ? shDmMatch() : { m: {}, rest: [] }, gate = dmOk && (pend.cards.length || pend.loads) ? [pend.loads ? `상차 체크 ${pend.loads}건` : '', pend.cards.length ? `요약카드 확인 ${pend.cards.length}곳` : ''].filter(Boolean).join('·') + '을 끝내면 출발할 수 있어요' : '';
