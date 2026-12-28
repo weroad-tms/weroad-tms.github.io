@@ -218,6 +218,15 @@ textarea:focus{border-color:#5B636C}
     CL.busy = false; if ($('clsh').style.display === 'flex') clDraw();
   }
   const clTag = (c) => c ? '[' + c.name + (c.code ? ' · ' + c.code : '') + '] ' : '';
+  // 12/28 직전 문의에 이어 쓰기: 오늘 내가 쓴 마지막 문의(첫 글)가 있으면 거래처 고르기 창 맨 위에 보임 → 고르면 그 문의의 답글(슬랙에서는 그 글의 댓글)로 감
+  function clPrev() {
+    if (!clOn() || RT_ROOM) return null;
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const r = rows[i];
+      if (r.mine && r.role === 'driver' && !r.reply_to && !r.photo && !/🔁 재배송 완료/.test(r.body || '')) return new Date(r.at).toLocaleDateString('sv-SE') === clDay(0) ? r : null;
+    }
+    return null;
+  }
   function clUi() {
     $('clb').hidden = !clOn() || RT_ROOM; $('rdb').hidden = !clOn() || RT_ROOM;
     if (RT_ROOM) { const on = clOn(); $('rtb').hidden = !on; $('urg').hidden = on; $('inp').hidden = on && !reply; }
@@ -229,7 +238,10 @@ textarea:focus{border-color:#5B636C}
     const q = $('clq').value.trim().toLowerCase(), ls = (CL.list || []).filter((c) => !q || (c.name + ' ' + c.code).toLowerCase().includes(q));
     $('clq').hidden = (CL.list || []).length < 9;
     $('clsub').textContent = CL.busy && !CL.list ? '오늘 실적표를 불러오는 중…' : CL.err ? '실적표를 못 불러왔어요 (' + CL.err + '). 「거래처 없음」으로 보낼 수 있어요.' : (CL.list || []).length ? '오늘 실적표 ' + CL.list.length + '곳 · 고르면 글 앞에 거래처 이름과 상온코드가 붙어요.' : '오늘 실적표에 거래처가 없어요. 「거래처 없음」으로 보낼 수 있어요.';
-    $('clls').innerHTML = '<button class="it no" data-cl="-1"><b>거래처 없음</b><span>차량 · 일정 등</span></button>'
+    const pv = clPrev();
+    if (pv) $('clsub').textContent = '방금 문의에 이어서 쓰는 글이면 맨 위 [직전 문의에 이어 쓰기]를 눌러 주세요. 새 문의면 거래처를 골라 주세요.';
+    $('clls').innerHTML = (pv ? '<button class="it" data-cl="-2"><b>↩ 직전 문의에 이어 쓰기</b><span>' + esc(String(pv.body || '').replace(/^\[[^\]\n]*\]\s*/, '').replace(/\s+/g, ' ').slice(0, 12)) + '</span></button>' : '')
+      + '<button class="it no" data-cl="-1"><b>거래처 없음</b><span>차량 · 일정 등</span></button>'
       + ls.map((c) => '<button class="it" data-cl="' + (CL.list.indexOf(c)) + '"><b>' + esc(c.name) + '</b><span>' + (c.code ? '상온코드 ' + esc(c.code) : '') + '</span></button>').join('');
   }
   function clOpen(then) { CL.then = then || null; $('clq').value = ''; clDraw(); $('clsh').style.display = 'flex'; clLoad(); }
@@ -240,7 +252,9 @@ textarea:focus{border-color:#5B636C}
   $('clsh').onclick = (e) => {
     if (e.target === $('clsh')) return clClose();
     const b = e.target.closest('[data-cl]'); if (!b) return;
-    const i = +b.dataset.cl; CL.pick = i >= 0 ? CL.list[i] : null;
+    const i = +b.dataset.cl;
+    if (i === -2) { const pv = clPrev(), then2 = CL.then; clClose(); if (pv) setReply(pv); if (then2) then2(); return; }
+    CL.pick = i >= 0 ? CL.list[i] : null;
     const then = CL.then; clClose(); clUi(); if (then) then();
   };
 
@@ -401,7 +415,7 @@ textarea:focus{border-color:#5B636C}
   const tx = $('tx');
   tx.addEventListener('input', () => { tx.style.height = 'auto'; tx.style.height = Math.min(120, tx.scrollHeight) + 'px'; });
   $('urg').onclick = () => { urgent = !urgent; $('urg').classList.toggle('urg-on', urgent); $('uhint').hidden = !urgent; };
-  function setReply(r) { reply = r; try { clUi(); } catch (e) { /* noop */ } $('rbar').hidden = !r; if (r) { $('rtxt').textContent = '↩︎ ' + (r.role === 'wefun' ? PZ.name : r.who) + '에게 답장: ' + (r.body || '사진'); tx.focus(); } }
+  function setReply(r) { reply = r; try { clUi(); } catch (e) { /* noop */ } $('rbar').hidden = !r; if (r) { $('rtxt').textContent = (r.mine && !r.reply_to ? '↩︎ 직전 문의에 이어 쓰기: ' : '↩︎ ' + (r.role === 'wefun' ? PZ.name : r.who) + '에게 답장: ') + (r.body || '사진'); tx.focus(); } }
   $('rx').onclick = () => setReply(null);
   // 12/17 글을 먼저 올리고, 사진은 그 글의 답글로 하나씩 (슬랙에서는 그 글의 스레드 댓글로 달림)
   //  · 서버는 글 하나에 사진 1장만 받으므로 사진마다 답글 하나 · 사진이 채널에도 같이 보이지 않게 하는 것은 서버(chatbridge) 쪽 일
