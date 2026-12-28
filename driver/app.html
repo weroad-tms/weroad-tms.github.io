@@ -331,6 +331,15 @@
 .chat-ban div{flex:1;min-width:0}.chat-ban b{display:block;font-size:15px}.chat-ban span{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chat-ban button{flex:none;border:0;border-radius:10px;padding:9px 12px;font:inherit;font-size:15px;font-weight:800;background:#16181B;color:#F6DF00}.chat-ban button.x{background:none;color:#16181B;padding:9px 6px;font-size:20px;line-height:1}
 #sh-prog{grid-template-columns:repeat(3,minmax(0,1fr))}#sh-prog .kv{min-width:0;padding:12px 10px}#sh-prog .kv b{font-size:15.5px;white-space:nowrap;letter-spacing:-.2px}
+  /* 12/28 동선 안내 (먼저 켜는 장치 rt) · 시험 일정 표시 */
+  .rt-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px 16px 14px;margin-bottom:14px}
+  .rt-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.rt-h b{font-size:17px;font-weight:900}.rt-h span{font-size:12.5px;opacity:.55}
+  .rt-dl{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:14px;padding:11px 13px;margin-bottom:10px;background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.5);color:#FCD34D;font-weight:800;font-size:15px}
+  .rt-dl small{display:block;font-size:12.5px;font-weight:600;color:#E9D5A1;margin-top:2px}.rt-dl .r{font-size:17px;white-space:nowrap}
+  .rt-dl.over{background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.4);color:#CBD5E1}.rt-dl.over small{color:#AEB7C2}
+  .rt-f{display:flex;align-items:center;justify-content:space-between;gap:10px}.rt-f span{font-size:13px;opacity:.6;line-height:1.45}
+  .rt-btn{flex:none;border:1px solid #5B6470;background:#1A1D21;color:#E5E7EB;font:inherit;font-size:14.5px;font-weight:800;border-radius:12px;padding:10px 13px}.rt-btn:disabled{opacity:.45}
+  .ts-badge{position:fixed;right:8px;bottom:8px;z-index:99999;background:rgba(125,211,252,.94);color:#0B1A24;font:700 11px/1 sans-serif;padding:5px 8px;border-radius:8px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -569,6 +578,7 @@
     const RPC = {
       once_req_for: (b) => { const ak = st.once || {}; return [{ req_no: 'DEMO1', branch_id: '50001', body: '코카콜라 제로 1박스, 칠성사이다 1박스는 뜯지 않고 탕비실 왼쪽 선반 아래에 놔주세요. 빈 박스는 가져가 주세요.' }, { req_no: 'DEMO2', branch_id: '50004', body: '오늘은 고객사 휴무라 진열하지 말고 사무실 문 앞에 적재해 주세요.' }].filter((r) => (b.p_branch || []).includes(r.branch_id)).map((r) => ({ ...r, acked: !!ak[r.req_no] })); },   // 12/24 시안: 1회성 요청
       once_ack_put: (b) => { st.once = st.once || {}; st.once[b.p_req_no] = 1; save(); return true; },
+      route_first: (b) => { if (!st.ord0 && Array.isArray(b.p_ids) && b.p_ids.length) { st.ord0 = b.p_ids; save(); } return st.ord0 || null; },   // 12/28 동선 안내: 처음 받은 순서
       driver_consent_get: () => ({ ok: true, ver: '2026-11-21' }), my_loc_policy: () => ({ off: false }), drv_notice: () => null, my_start_place: () => null, car_tier: () => null,
       my_status: () => ({ att: { in_at: at(6, 52) }, last_age_min: 1 }), my_vehicles: () => ({ mine: [], all: [] }), shop_plates: () => [], my_part_due: () => [], my_trip_logs: () => [],
       day_flags_get: () => ({ flags: flags(), reads: [] }), client_addr_get: () => ({}), secure_codes: () => ({}), nodlv_my: () => [], memo_day: () => ({ new: {}, views: [] }), addr_day: () => ({}),
@@ -596,6 +606,54 @@
       return of(u, o); };
     document.addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.textContent = '시안 화면 · 실제 자료 아님'; b.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:99999;background:rgba(253,230,138,.92);color:#111;font:700 11px/1 sans-serif;padding:5px 8px;border-radius:8px;pointer-events:none'; document.body.appendChild(b); });
     if (document.readyState !== 'loading') setTimeout(() => document.dispatchEvent(new Event('DOMContentLoaded')), 0);
+  })();
+  // ===== 12/28 시범기사 시험 일정 — 시범기사 계정 전용. 서버(test_sched)에 넣어 둔 시험 코스를 실제 배송처럼 보여 줌
+  //  · 위펀오피스(딜리버리웹)·실적표 서버로는 아무것도 보내지 않음: 출발·작업 시작·완료·순서 변경·상차 체크는 이 폰에만 저장 (wr-ts-st, 날마다 새로)
+  //  · 배송 못 함·메모 확인·주소 변경 기록도 서버에 남기지 않음. 1회성 요청·문의·먼저 켜는 장치는 실제 서버 그대로
+  //  · 시험 일정이 서버에 없거나 못 읽으면 아무것도 가로채지 않음 (다른 계정은 이 블록에 들어오지 않음)
+  if (!cfg.demo && cfg.tok && String(cfg.n || '').replace(/\s/g, '') === '시범기사') (function () {
+    const of = window.fetch.bind(window), D0 = () => new Date().toLocaleDateString('sv-SE'), now = () => new Date().toISOString();
+    const K = 'wr-ts-st'; let st = {}; try { st = JSON.parse(localStorage.getItem(K) || '{}'); if (st.d !== D0()) st = { d: D0() }; } catch (e) { st = { d: D0() }; }
+    const save = () => { try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) { /* noop */ } };
+    let P = null;
+    const load = () => P || (P = of(SERVER + '/rest/v1/rpc/test_sched_get', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: JSON.stringify({ p_name: cfg.n, p_token: cfg.tok }) })
+      .then((r) => (r.ok ? r.json() : null)).then((v) => (v && Array.isArray(v.stops) && v.stops.length ? v : null)).catch(() => null)
+      .then((v) => { if (v) try { const b = document.createElement('div'); b.className = 'ts-badge'; b.textContent = '시험 일정 · 위펀오피스에 반영 안 됨'; document.body.appendChild(b); } catch (e) { /* noop */ } return v; }));
+    const J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const sp = (s) => { const cl = String(s.cl || ''), i = cl.indexOf(' - '); return i >= 0 ? [cl.slice(0, i), cl.slice(i + 3)] : [cl, cl]; };
+    const det = (s, i) => { const id = 990001 + i, o = st[id] || {}, nm = sp(s);
+      return { detailId: id, id, orderId: 790001 + i, sequence: o.seq || i + 1, meridiem: o.mer || null, stepCase: 'D', deliveryCycle: '매주', examineYN: 'N', stockSurveyYN: 'N', coffeeMachineYN: 'N', startDeliveryAvailable: true,
+        deliveryStartAt: o.go || null, taskStartAt: o.task || null, doneYN: o.done ? 'Y' : 'N', taskDoneAt: o.done || null, notice: '',
+        coordinate: +s.lat && +s.lng ? { latitude: String(s.lat), longitude: String(s.lng) } : null,
+        branch: { branchId: s.bid || 9900001 + i, companyName: nm[0], branchName: nm[1], address: s.addr || '', driveCourse: '시험', parkingMemo: s.memo || '', entranceType: '', unableDeliveryTime: '', workingTime: '', branchMembers: [] } }; };
+    const sch = (T, d) => ({ id: 990000, deliveryDate: d || D0(), uniformYN: 'Y', driveCourse: '시험', allSetMeridiem: false, deliveryManager: { name: cfg.n, avgScore: 5, agreeToTerms: 'Y' }, details: T.stops.map(det) });
+    const recs = (T) => T.stops.map((s, i) => { const o = st['ck' + i] || {}, pre = !o.un; return { id: 'ts' + i, code: String(s.code), name: sp(s)[1], addr: s.addr || '', course: '시험', amb: s.amb || '시험', chl: '', needA: true, needC: false, ckA: pre || !!o.A, ckC: false, amtA: +s.amt || 0, amtC: 0, frozen: false }; });
+    const prog = (R) => ({ ambient_total: R.filter((r) => r.needA).length, ambient_done: R.filter((r) => r.ckA).length, chilled_total: 0, chilled_done: 0 });
+    const DMR = (T, b) => { const p = String(b.path || ''), m = String(b.method || 'GET').toUpperCase(), q = b.query || {};
+      if (b.op === 'login') return { type: 'ISSUED', token: { accessToken: 'ts', grantType: 'Bearer', refreshToken: 'ts' } };
+      if (b.op === 'upload') return { uploadUrl: '', contentLength: 1, originalFileName: 'ts.jpg', type: b.type || '' };
+      if (p === 'schedules') return sch(T, q.deliveryDate);
+      let x = p.match(/^schedules\/details\/(\d+)$/); if (x) return sch(T).details.find((y) => String(y.detailId) === x[1]) || null;
+      x = p.match(/^schedules\/details\/(\d+)\/(start-delivery|cancel-delivery|start-task|done-task)$/);
+      if (x) { const o = st[x[1]] = st[x[1]] || {}; if (x[2] === 'start-delivery') o.go = now(); else if (x[2] === 'cancel-delivery') delete o.go; else if (x[2] === 'start-task') o.task = now(); else o.done = now(); save(); return null; }
+      x = p.match(/^schedules\/details\/(\d+)\/tasks$/); if (x) { const y = sch(T).details.find((z) => String(z.detailId) === x[1]) || {}; return { scheduleDetail: { stepCase: y.stepCase, isLast: false, branch: y.branch, doneYN: y.doneYN }, stepInfo: { curStep: 1 }, memos: [] }; }
+      if (/sequences$/.test(p) && m === 'PATCH') { ((b.body && b.body.schedules) || []).forEach((s) => { const o = st[s.deliveryScheduleDetailId] = st[s.deliveryScheduleDetailId] || {}; if (s.sequence) o.seq = s.sequence; if (s.meridiem) o.mer = s.meridiem; }); save(); return null; }
+      if (p === 'reference') return { content: [], totalElements: 0 };
+      if (/images$|display$|^items$|^task-inspections\/coffee$/.test(p) && m === 'GET') return [];
+      return null; };
+    const flags = (T) => { const f = {}; T.stops.forEach((s) => { f[String(s.code)] = { ...(s.fl && typeof s.fl === 'object' ? s.fl : {}), cl: s.cl, amt: +s.amt || 0, addr: s.addr || '' }; }); return f; };
+    const STUB = { day_flags_get: (T) => ({ flags: flags(T), reads: [] }), client_addr_get: () => ({}), secure_codes: () => ({}), nodlv_my: () => [], memo_day: () => ({ new: {}, views: [] }), addr_day: () => ({}),
+      nodlv_put: () => true, nodlv_del: () => true, memo_view: () => true, secure_done_put: () => true, card_read: () => true };
+    window.fetch = async (u, o) => {
+      const url = String((u && u.url) || u), r = url.match(/\/rest\/v1\/rpc\/([a-z_0-9]+)/), isDm = url.indexOf('/functions/v1/dmproxy') >= 0, isDrv = /\/functions\/v1\/drv(\?|$)/.test(url);
+      if (!isDm && !isDrv && !(r && STUB[r[1]])) return of(u, o);
+      const T = await load(); if (!T) return of(u, o);
+      const body = (() => { try { return JSON.parse((o && o.body) || '{}'); } catch (e) { return {}; } })();
+      if (isDm) return J({ ok: true, status: 200, data: DMR(T, body) });
+      if (isDrv) { if (body.act === 'check') { const i = +String(body.id).replace('ts', ''); const o2 = st['ck' + i] = st['ck' + i] || {}; o2.A = !!body.checked; o2.un = !body.checked; save(); }
+        const R = recs(T); return J({ ok: true, records: R, progress: prog(R), departed: null, drivers: [] }); }
+      return J(STUB[r[1]](T, body));
+    };
   })();
   const q = new URLSearchParams(location.search);
   // 링크 변수: n=기사이름 (이름만 미리 채움 · 로그인은 본인이)
@@ -822,7 +880,7 @@
 
 
   // 11/20 앱 안 업데이트: 서버의 새 index.html 빌드 번호가 다르면 [업데이트] 버튼 → 새로 불러오기 (홈 화면에 다시 추가할 필요 없음)
-  const BUILD = '20261224-1';
+  const BUILD = '20261228-1';
   try { document.getElementById('ver').textContent = 'v' + BUILD.slice(2, 8) + '-' + BUILD.split('-')[1]; } catch (e) {}
   async function updCheck() {
     try {
@@ -2235,7 +2293,60 @@
     const memos = mnList();   // 11/24 메모NEW 안 누른 거래처
     return { cards, loads, memos };
   }
+  // ===== 12/28 먼저 켜는 장치 — 서버 설정(app_kv drv_feats)에 이름·소속이 들어 있는 기사에게만 새 기능을 켬
+  //  · 못 읽으면 전부 꺼짐 = 지금 화면 그대로. 체험 계정은 동선 안내를 켜 둠 (wr-ft-demo=0 이면 끔)
+  let FT = {};
+  try { if (cfg.demo) FT = localStorage.getItem('wr-ft-demo') === '0' ? {} : { rt: { deadline: '08:00' } }; else { const c = JSON.parse(sessionStorage.getItem('wr-ft') || 'null'); if (c && c.n === cfg.n && c.v && typeof c.v === 'object') FT = c.v; } } catch (e) { FT = {}; }
+  const ftOn = (k) => !!(FT && FT[k] && typeof FT[k] === 'object');
+  async function ftLoad() {
+    if (!loggedIn() || cfg.demo) return;
+    try { const v = await rpc('drv_feats', { p_name: cfg.n, p_token: cfg.tok }); FT = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { FT = {}; }
+    try { sessionStorage.setItem('wr-ft', JSON.stringify({ n: cfg.n, v: FT })); } catch (e) { /* noop */ }
+    try { if (ftOn('rt') && !$('t-sh').hidden) shUi(); } catch (e) { /* noop */ }
+  }
+  // ===== 12/28 동선 안내 (장치 rt) — 가: 동선 수정 마감 시각·남은 시간 안내(잠금 없음 · 순서는 언제든 바꿀 수 있음) · 다: 처음 받은 순서로 되돌리기
+  //  · 처음 순서 = 그날 일정을 처음 볼 때의 배송 순번을 서버(route_first)에 한 번 저장 · 되돌리기는 기존 순서 변경 요청(dmSeqSend) 그대로
+  //  · 계산·저장에 실패하면 이 카드만 안 나오고 실적표는 그대로
+  const RT = { d: '', ids: null, wait: 0 };
+  function rtNeed() {
+    if (!ftOn('rt') || !DM.sch || !DM.d || DM.d !== L.d || RT.d === DM.d || Date.now() < (RT.wait || 0)) return;
+    const ls = (DM.sch.details || []).slice().sort((a, b) => (+a.sequence || 999) - (+b.sequence || 999)).map((x) => String(dmId(x)));
+    if (!ls.length) return;
+    const d = DM.d; RT.d = d; RT.ids = null;
+    rpc('route_first', { p_name: cfg.n, p_token: cfg.tok, p_d: d, p_ids: ls }).then((v) => { if (RT.d === d && Array.isArray(v) && v.length) { RT.ids = v.map(String); shUi(); } }).catch(() => { if (RT.d === d) { RT.d = ''; RT.wait = Date.now() + 60e3; } });   // 실패하면 1분 뒤 다시
+  }
+  function rtMove() {   // 아직 출발하지 않은 곳: 지금 순서 · 처음 순서
+    const mv = dmSeqList().filter((x) => !dmFixed(x)), o0 = RT.ids || [], ix = (x) => { const i = o0.indexOf(String(dmId(x))); return i < 0 ? 9999 : i; };
+    const back = mv.slice().sort((a, b) => ix(a) - ix(b));
+    return { mv, back, same: mv.map(dmId).join() === back.map(dmId).join() };
+  }
+  function rtDlHtml() {   // 가: 수정 마감 안내 — 야간 기사·지난 날짜는 안 보임
+    const c = FT.rt || {}, m = String(c.deadline || '').match(/^(\d{1,2}):(\d{2})$/); if (!m || c.night || !DM.d) return '';
+    const dl = Date.parse(`${DM.d}T${m[1].padStart(2, '0')}:${m[2]}:00+09:00`), left = Math.ceil((dl - Date.now()) / 60e3), hm = `${m[1].padStart(2, '0')}:${m[2]}`;
+    if (isNaN(dl) || DM.d < dmToday()) return '';
+    const dur = left >= 1440 ? `${Math.floor(left / 1440)}일 ${Math.floor(left % 1440 / 60)}시간` : left >= 60 ? `${Math.floor(left / 60)}시간${left % 60 ? ' ' + (left % 60) + '분' : ''}` : `${left}분`;
+    return left > 0 ? `<div class="rt-dl"><div>동선 수정 ${hm}까지<small>순서는 거래처의 [배송 N번]으로 바꿔요</small></div><div class="r">${dur} 남음</div></div>`
+      : `<div class="rt-dl over"><div>동선 수정 마감 ${hm} 지남<small>필요하면 순서는 계속 바꿀 수 있어요</small></div></div>`;
+  }
+  function rtCardHtml() {
+    if (!ftOn('rt') || !DM.sch || DM.d !== L.d || !(DM.sch.details || []).length) return '';
+    const dl = rtDlHtml(), has = Array.isArray(RT.ids) && RT.d === DM.d, mo = has ? rtMove() : null, can = !!mo && mo.mv.length > 1 && !mo.same && dmActDay();
+    const tx = !has ? '' : mo.same ? '처음 받은 순서 그대로예요' : '순서를 바꾼 상태예요';
+    if (!dl && !has) return '';
+    return `<div class="rt-card"><div class="rt-h"><b>${DM.d === dmToday() ? '오늘' : dmLbl(DM.d)} 동선</b></div>${dl}${has ? `<div class="rt-f"><span>${tx}</span><button type="button" class="rt-btn" data-rt="reset"${can ? '' : ' disabled'}>추천 순서로</button></div>` : ''}</div>`;
+  }
+  async function rtReset(btn) {
+    if (!ftOn('rt') || !Array.isArray(RT.ids) || RT.d !== DM.d) return;
+    const mo = rtMove(); if (mo.mv.length < 2 || mo.same) return;
+    if (!confirm(`처음 받은 순서로 되돌릴까요?\n아직 출발하지 않은 ${mo.mv.length}곳의 순서가 바뀌어요.\n딜리버리웹 배송 순서도 같이 바뀌어요.`)) return;
+    if (btn) btn.disabled = true;
+    try { await dmSeqSend([...dmSeqList().filter(dmFixed), ...mo.back]); }
+    catch (e) { alert('순서를 못 바꿨어요\n\n' + (e.message || '사유를 받지 못했어요')); }
+    await dmReload(); shUi();
+  }
+  setInterval(() => { try { const el = document.querySelector('#sh-list .rt-dl'); if (el && ftOn('rt')) { const t = document.createElement('div'); t.innerHTML = rtDlHtml(); if (t.firstChild) el.replaceWith(t.firstChild); else el.remove(); } } catch (e) { /* noop */ } }, 60e3);
   function shUi() {
+    try { rtNeed(); } catch (e) { /* 동선 안내는 못 읽어도 실적표는 그대로 */ }
     $('sh-d').textContent = dLbl(L.d);
     const rs = L.recs, won = (n) => Number(n || 0).toLocaleString('ko-KR'), pend = shPending();
     // 매출: 풀필먼트 상온·저온 판매금액 (없으면 위로드가 올린 합계만)
@@ -2270,7 +2381,8 @@
     try { document.querySelectorAll('#t-sh > .card.msg').forEach((e) => { e.hidden = FL; }); } catch (e) { /* noop */ }
     const merN = FL && dmOk ? ((DM.sch && DM.d === L.d && DM.sch.details) || []).filter((x) => !x.meridiem && x.doneYN !== 'Y').length : 0;
     const flBtn = FL ? (flGet('sh') ? `<div class="fl-ok">✓ 오늘 실적표 확인했어요</div>${flCur() && flCur() !== 'sh' ? `<button type="button" class="fl-next" data-fl="next">다음: ${esc(hmLbl(flCur()).t)} →</button>` : ''}` : `<button type="button" class="fl-next" data-fl="sh">확인했어요<small>다음: 운행 시작</small></button>`) : '';
-    $('sh-list').innerHTML = zH + (FL ? (merN ? `<div class="card warn">오전/오후가 안 정해진 거래처가 <b>${merN}곳</b> 있어요. 거래처마다 [오전]·[오후]를 눌러 정해 주세요.</div>` : '') : dmTop) + `<div class="card shl" style="--z:${z.toFixed(3)}">${body}<div class="shr tot"><div class="shn"><b>합계 ${n}곳</b></div><div class="shm"><span><label>상온</label>${won(T.a)}</span><span><label>저온</label>${won(T.c)}</span><span class="t"><label>합계</label>${won(T.s)}</span></div></div></div>` + (FL ? flBtn : restH);
+    let rtH = ''; try { rtH = rtCardHtml(); } catch (e) { rtH = ''; }
+    $('sh-list').innerHTML = zH + rtH + (FL ? (merN ? `<div class="card warn">오전/오후가 안 정해진 거래처가 <b>${merN}곳</b> 있어요. 거래처마다 [오전]·[오후]를 눌러 정해 주세요.</div>` : '') : dmTop) + `<div class="card shl" style="--z:${z.toFixed(3)}">${body}<div class="shr tot"><div class="shn"><b>합계 ${n}곳</b></div><div class="shm"><span><label>상온</label>${won(T.a)}</span><span><label>저온</label>${won(T.c)}</span><span class="t"><label>합계</label>${won(T.s)}</span></div></div></div>` + (FL ? flBtn : restH);
   }
   $('sh-prev').onclick = () => { L.d = addDay(L.d, -1); L.auto = false; shLoad(true); };
   $('sh-next').onclick = () => { L.d = addDay(L.d, 1); L.auto = false; shLoad(true); };
@@ -2279,6 +2391,7 @@
   $('sh-list').onchange = (ev) => { const sl = ev.target.closest && ev.target.closest('select[data-dmseq]'); if (sl) dmSeq(sl.dataset.dmseq, +sl.value, sl); };
   $('sh-list').onclick = (ev) => {
     if (ev.target.closest('[data-zclose]')) { SH.zoom = null; shUi(); return; }
+    const rtb = ev.target.closest('[data-rt="reset"]'); if (rtb) { rtReset(rtb); return; }
     const mb2 = ev.target.closest('button[data-dmmer]'); if (mb2) return dmMer(mb2.dataset.dmmer, mb2.dataset.m, mb2);
     const fb = ev.target.closest('[data-fl]'); if (fb) { if (fb.dataset.fl === 'sh') { flSet('sh'); shUi(); } const nx = flCur(); if (nx) showTab(nx); return; }
     const mb = ev.target.closest('button[data-mnew]'); if (mb) { if (DM.open !== String(mb.dataset.mnew)) dmDetail(mb.dataset.mnew); return; }
@@ -2662,6 +2775,7 @@
   $('hm-rd').onclick = () => { if (CH.room) location.href = 'chat.html?r=' + encodeURIComponent(CH.room) + '&rd=1'; };   // 12/17 재배송 완료 보내기 (문의방의 재배송 창으로 바로)
   $('chat-ban-x').onclick = () => { CH.shut = CH.top; try { sessionStorage.setItem('wr-chat-shut', String(CH.shut)); } catch (e) { /* noop */ } chUi(); };
   if (CHAT_ON() && !$('main').hidden) chRoom().then((r) => { CH.room = r; chUi(); if (r) { chPoll(true); setInterval(() => chPoll(false), 60e3); } }).catch(() => { /* noop */ });
+  ftLoad();   // 12/28 먼저 켜는 장치
   window.addEventListener('pageshow', () => { if (CH.room) chPoll(true); });   // 문의방에서 돌아오면 숫자를 바로 다시 셈
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { rFlush(); aLoad(); chPoll(false); } });
 })();
