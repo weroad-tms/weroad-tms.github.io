@@ -103,6 +103,12 @@ textarea:focus{border-color:#5B636C}
 .rddays input{flex:1.4;height:38px;margin:0}
 .sheet textarea{box-sizing:border-box;width:calc(100% - 4px);margin:0 2px 8px;min-height:54px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;font-size:15px;resize:vertical}
 .rdpick{margin:0 2px 8px;padding:10px 12px;border-radius:10px;background:#F6DF0022;border:1px solid #F6DF0088;font-size:14px;font-weight:700}
+.rtk{display:flex;gap:6px;margin:0 2px 8px}
+.rtk button{flex:1;height:44px;border-radius:10px;background:var(--bg3);font-size:15px;font-weight:800;color:var(--tx)}
+.rtk button.on{background:var(--y);color:#16181B}
+#rtbody{display:flex;flex-direction:column;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+#rtbody .ls{flex:none;overflow:visible}
+#phmenu{z-index:8}
 .sheet{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;z-index:7}
 .sheet>div{width:100%;max-width:640px;max-height:76%;margin:0 auto;background:var(--bg2);border-radius:16px 16px 0 0;padding:14px 10px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
 .sheet h3{margin:0 6px 2px;font-size:16px}.sheet p{margin:0 6px 8px;font-size:12.5px;color:var(--tx2)}
@@ -140,7 +146,8 @@ textarea:focus{border-color:#5B636C}
     <div class="urghint" id="uhint" hidden>🚨 긴급으로 보내면 슬랙에 전체 알림이 가요</div>
     <div class="clbar" id="clbar" hidden><div id="cltxt"></div><button id="clx" aria-label="거래처 빼기">×</button></div>
     <div class="ptray" id="ptray" hidden></div>
-    <div class="inp">
+    <button class="rdbtn" id="rtb" hidden>📦 회수 · 폐기 보내기</button>
+    <div class="inp" id="inp">
       <button class="ic" id="pic" aria-label="사진">📷</button>
       <button class="ic" id="urg" aria-label="긴급">🚨</button>
       <button class="ic" id="clb" aria-label="거래처 고르기" hidden>🏢</button>
@@ -157,6 +164,7 @@ textarea:focus{border-color:#5B636C}
 <div class="menu" id="menu"><div><button id="mn-r">↩︎  답장하기</button><button id="mn-c">⧉  글 복사</button><button id="mn-x">닫기</button></div></div>
 <div class="sheet" id="clsh"><div><h3>거래처 고르기</h3><p id="clsub">문의할 거래처를 골라 주세요. 글 앞에 거래처 이름과 상온코드가 붙어요.</p><input id="clq" placeholder="거래처 이름·상온코드 검색" autocomplete="off" hidden><div class="ls" id="clls"></div></div></div>
 <div class="sheet" id="rdsh"><div><h3>🔁 재배송 완료 보내기</h3><p id="rdsub">재배송한 거래처를 고르고 사진을 찍어 보내면 소속 채널에 「재배송하였습니다」로 올라가요.</p><div id="rdbody"></div></div></div>
+<div class="sheet" id="rtsh"><div><h3>📦 회수 · 폐기 보내기</h3><p id="rtsub"></p><div id="rtbody"></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
 (function () {
@@ -191,6 +199,7 @@ textarea:focus{border-color:#5B636C}
   // ---- 12/14 문의에 거래처 붙이기 (시안 1): 기사가 새 문의를 쓸 때 그날 실적표 거래처를 고름 → 글 앞에 [거래처명 · 상온코드]
   //  · 실적표 목록 = 기사앱과 같은 서버 호출(drv, act:'list') · 오늘 배정이 없으면 내일 것
   //  · 「거래처 없음」(차량·일정 등)도 고를 수 있음 · 답장에는 붙이지 않음 · 운송사 관리자에게는 안 보임
+  const RT_ROOM = /_rt$/.test(new URLSearchParams(location.search).get('r') || '');   // 12/28 회수 · 폐기 방 (방 이름이 _rt 로 끝남)
   const CL = { list: null, busy: false, pick: undefined, then: null };   // pick: undefined = 아직 안 고름 · null = 거래처 없음 · {name, code}
   const clOn = () => !!A && A.kind === 'd';
   const clDay = (n) => { const t = new Date(); t.setDate(t.getDate() + (n || 0)); return t.toLocaleDateString('sv-SE'); };
@@ -210,8 +219,9 @@ textarea:focus{border-color:#5B636C}
   }
   const clTag = (c) => c ? '[' + c.name + (c.code ? ' · ' + c.code : '') + '] ' : '';
   function clUi() {
-    $('clb').hidden = !clOn(); $('rdb').hidden = !clOn();
-    const p = CL.pick; $('clbar').hidden = !clOn() || p === undefined || !!reply;
+    $('clb').hidden = !clOn() || RT_ROOM; $('rdb').hidden = !clOn() || RT_ROOM;
+    if (RT_ROOM) { const on = clOn(); $('rtb').hidden = !on; $('urg').hidden = on; $('inp').hidden = on && !reply; }
+    const p = CL.pick; $('clbar').hidden = !clOn() || RT_ROOM || p === undefined || !!reply;
     $('cltxt').textContent = p ? '🏢 ' + p.name + (p.code ? ' · 상온코드 ' + p.code : '') : '거래처 없음 (차량 · 일정 등)';
     $('clb').classList.toggle('cl-on', clOn() && p !== undefined && !reply);
   }
@@ -317,7 +327,8 @@ textarea:focus{border-color:#5B636C}
     const L = $('list'), atBottom = keepBottom || L.scrollHeight - L.scrollTop - L.clientHeight < 80, prevH = L.scrollHeight, prevTop = L.scrollTop;
     let h = '';
     if (firstId > 1 && rows.length >= 80) h += '<button class="more" id="more">이전 대화 더 보기</button>';
-    h += '<div class="notice"><b>배송 문의방 안내</b><br>배송 중 긴급 상황·고객사 문의를 남겨 주세요. ' + esc(PZ.name) + (/위펀/.test(PZ.name) ? '' : '(위펀 물류)') + '·센터·운송사 관리자가 보고 답해요. 다른 기사님은 내 문의를 볼 수 없어요. 급한 일은 🚨 를 눌러 보내 주세요.</div>';
+    if (RT_ROOM) h += '<div class="notice"><b>회수 · 폐기 안내</b><br>거래처에서 회수하거나 폐기한 내용을 아래 [회수 · 폐기 보내기]로 남겨 주세요. 물류팀이 확인해요. 다른 기사님은 내 글을 볼 수 없어요.</div>';
+    else h += '<div class="notice"><b>배송 문의방 안내</b><br>배송 중 긴급 상황·고객사 문의를 남겨 주세요. ' + esc(PZ.name) + (/위펀/.test(PZ.name) ? '' : '(위펀 물류)') + '·센터·운송사 관리자가 보고 답해요. 다른 기사님은 내 문의를 볼 수 없어요. 급한 일은 🚨 를 눌러 보내 주세요.</div>';
     let lastDay = '', prev = null;
     for (const r of rows) {
       const d = dkey(r.at);
@@ -373,13 +384,14 @@ textarea:focus{border-color:#5B636C}
     me = j;
     $('gate').hidden = true; $('list').hidden = false; $('foot').hidden = false;
     $('title').textContent = j.title || '배송 문의';
-    $('sub').textContent = (j.role === 'carrier' ? (j.org || '운송사') + ' ' + j.who + ' 관리자 · 소속 기사 문의 전체' : j.who + ' 기사님 · 내 문의와 답변만 보여요');
+    $('sub').textContent = (j.role === 'carrier' ? (j.org || '운송사') + ' ' + j.who + ' 관리자 · 소속 기사 문의 전체' : j.who + (RT_ROOM ? ' 기사님 · 내 글과 답변만 보여요' : ' 기사님 · 내 문의와 답변만 보여요'));
     $('link').textContent = j.linked ? '슬랙 연결됨' : '슬랙 연결 전'; $('link').className = 'pill' + (j.linked ? ' on' : '');
     rows = []; lastId = 0;
     const L = setPZ(await rpc('chat_list', P({ p_after: 0 })));
     merge(L.rows || []); render(true);
     clUi(); if (clOn()) clLoad();
-    if (clOn() && q.get('rd') === '1') rdOpen();   // 12/17 기사앱 홈 [재배송] 으로 들어온 경우
+    if (clOn() && !RT_ROOM && q.get('rd') === '1') rdOpen();   // 12/17 기사앱 홈 [재배송] 으로 들어온 경우
+    if (clOn() && RT_ROOM && q.get('rt') === '1') rtOpen();   // 12/28 기사앱 홈 [회수 · 폐기] 로 들어온 경우
     poll(true);
     stop(); timer = setInterval(() => { if (!document.hidden) poll(false); }, 3000);
   }
@@ -463,33 +475,35 @@ textarea:focus{border-color:#5B636C}
   }
   function trayUi() { $('ptray').hidden = !PH.length; $('ptray').innerHTML = PH.length ? trayHtml(PH, 'main') : ''; }
   // 12/28 문의 입력칸: 📷 → [촬영] / [앨범에서 고르기] (저장된 사진·캡처 보내기) · 재배송 완료는 촬영만 그대로
+  const phArr = (k) => k === 'rd' ? RD.ph : k === 'rt' ? RT.ph : PH;
+  const phDraw = (k) => { if (k === 'rd') rdDraw(); else if (k === 'rt') rtDraw(); else trayUi(); };
   function shoot(kind) { phTarget = kind; if (kind === 'rd') $('file').click(); else $('phmenu').style.display = 'flex'; }
   $('pic').onclick = () => shoot('main');
   $('phmenu').onclick = (e) => { if (e.target === $('phmenu')) $('phmenu').style.display = 'none'; };
   $('ph-x').onclick = () => { $('phmenu').style.display = 'none'; };
-  $('ph-cam').onclick = () => { $('phmenu').style.display = 'none'; phTarget = 'main'; $('file').click(); };
-  $('ph-alb').onclick = () => { $('phmenu').style.display = 'none'; phTarget = 'main'; $('file2').click(); };
+  $('ph-cam').onclick = () => { $('phmenu').style.display = 'none'; if (phTarget !== 'rt') phTarget = 'main'; $('file').click(); };
+  $('ph-alb').onclick = () => { $('phmenu').style.display = 'none'; if (phTarget !== 'rt') phTarget = 'main'; $('file2').click(); };
   $('file').onchange = async () => {
     const f = $('file').files[0]; $('file').value = '';
     if (!f) return;
-    const arr = phTarget === 'rd' ? RD.ph : PH;
+    const arr = phArr(phTarget);
     if (arr.length >= PH_MAX) return toast('사진은 ' + PH_MAX + '장까지예요');
     try { const blob = await shrink(f); arr.push({ blob, url: URL.createObjectURL(blob) }); } catch (e) { toast('사진을 읽지 못했어요'); }
-    if (phTarget === 'rd') rdDraw(); else trayUi();
+    phDraw(phTarget);
   };
   $('file2').onchange = async () => {
     const fs = [...($('file2').files || [])]; $('file2').value = '';
     if (!fs.length) return;
-    let bad = 0, over = 0;
+    let bad = 0, over = 0; const tk = phTarget === 'rt' ? 'rt' : 'main', arr = phArr(tk);
     for (const f of fs) {
-      if (PH.length >= PH_MAX) { over++; continue; }
-      try { const blob = await shrink(f); if (!blob) throw new Error('x'); PH.push({ blob, url: URL.createObjectURL(blob) }); } catch (e) { bad++; }
-      trayUi();
+      if (arr.length >= PH_MAX) { over++; continue; }
+      try { const blob = await shrink(f); if (!blob) throw new Error('x'); arr.push({ blob, url: URL.createObjectURL(blob) }); } catch (e) { bad++; }
+      phDraw(tk);
     }
     if (over) toast('사진은 ' + PH_MAX + '장까지예요 · ' + over + '장은 빠졌어요'); else if (bad) toast('사진 ' + bad + '장을 읽지 못했어요');
   };
   function trayClick(e) {
-    const x = e.target.closest('[data-phx]'); if (x) { const [k, i] = x.dataset.phx.split(':'); (k === 'rd' ? RD.ph : PH).splice(+i, 1); if (k === 'rd') rdDraw(); else trayUi(); return true; }
+    const x = e.target.closest('[data-phx]'); if (x) { const [k, i] = x.dataset.phx.split(':'); phArr(k).splice(+i, 1); phDraw(k); return true; }
     const ad = e.target.closest('[data-phadd]'); if (ad) { shoot(ad.dataset.phadd); return true; }
     return false;
   }
@@ -545,6 +559,71 @@ textarea:focus{border-color:#5B636C}
   };
   $('rdsh').onchange = (e) => { if (e.target.id === 'rdd' && e.target.value) { RD.d = e.target.value; rdLoad(); } };
   $('rdsh').oninput = (e) => { if (e.target.id === 'rdm') RD.memo = e.target.value; };
+
+  // ---- 12/28 회수 · 폐기 보내기 (방 이름이 _rt 로 끝나는 방 · 문의가 아니라 별도 채널로 감)
+  //  거래처(오늘 실적표 · 실적표에 없으면 직접 입력) → 구분(회수/폐기) → 품목 · 수량 → 사진(선택 · 촬영/앨범) → 보내기
+  const RT = { pick: null, manual: false, name: '', kind: '', text: '', ph: [], q: '', sent: false };
+  function rtOpen() { Object.assign(RT, { pick: null, manual: false, name: '', kind: '', text: '', ph: [], q: '', sent: false }); $('rtsh').style.display = 'flex'; rtDraw(); clLoad(); }
+  function rtClose() { $('rtsh').style.display = 'none'; }
+  const rtStep1 = () => !RT.pick && !RT.manual;
+  function rtList() {
+    const el = $('rtls'); if (!el) return;
+    const all = CL.list || [], k = RT.q.trim().toLowerCase(), ls = all.filter((c) => !k || (c.name + ' ' + c.code).toLowerCase().includes(k));
+    el.innerHTML = '<button class="it no" data-rtc="-1"><b>직접 입력</b><span>실적표에 없는 거래처</span></button>'
+      + ls.map((c) => '<button class="it" data-rtc="' + all.indexOf(c) + '"><b>' + esc(c.name) + '</b><span>' + (c.code ? '상온코드 ' + esc(c.code) : '') + '</span></button>').join('');
+  }
+  function rtBtn() {
+    const b = $('rtgo'); if (!b) return;
+    b.disabled = !(RT.kind && RT.text.trim() && (!RT.manual || RT.name.trim()));
+    b.textContent = '보내기' + (RT.ph.length ? ' (사진 ' + RT.ph.length + '장)' : '');
+  }
+  function rtDraw() {
+    const b = $('rtbody');
+    if (rtStep1()) {
+      const all = CL.list || [];
+      $('rtsub').textContent = CL.busy && !CL.list ? '오늘 실적표를 불러오는 중…' : CL.err ? '실적표를 못 불러왔어요 (' + CL.err + '). [직접 입력]으로 보낼 수 있어요.'
+        : all.length ? '회수 · 폐기한 거래처를 골라 주세요. 실적표에 없으면 [직접 입력]을 눌러 주세요.' : '오늘 실적표에 거래처가 없어요. [직접 입력]으로 보낼 수 있어요.';
+      b.innerHTML = (all.length >= 9 ? '<input id="rtq" placeholder="거래처 이름·상온코드 검색" autocomplete="off" value="' + esc(RT.q) + '">' : '') + '<div class="ls" id="rtls"></div>';
+      rtList();
+      if (CL.busy) setTimeout(() => { if ($('rtsh').style.display === 'flex' && rtStep1()) rtDraw(); }, 600);
+      return;
+    }
+    const c = RT.pick;
+    b.innerHTML = (RT.manual ? '<input id="rtn" placeholder="거래처명을 적어 주세요" maxlength="60" autocomplete="off" value="' + esc(RT.name) + '">'
+        : '<div class="rdpick">🏢 ' + esc(c.name) + (c.code ? ' · 상온코드 ' + esc(c.code) : '') + '</div>')
+      + '<div class="rtk"><button data-rtk="회수" class="' + (RT.kind === '회수' ? 'on' : '') + '">회수</button><button data-rtk="폐기" class="' + (RT.kind === '폐기' ? 'on' : '') + '">폐기</button></div>'
+      + '<textarea id="rtt" rows="4" maxlength="1500" placeholder="품목 · 수량을 적어 주세요&#10;예) 비요뜨 초코링 1개&#10;로켓단초코롤 2개">' + esc(RT.text) + '</textarea>'
+      + '<div class="ptray">' + trayHtml(RT.ph, 'rt') + '</div>'
+      + '<button class="rdbtn" id="rtgo">보내기</button>'
+      + '<button class="rdbtn sub" id="rtback">← 거래처 다시 고르기</button>';
+    $('rtsub').textContent = RT.sent ? '글은 보냈어요. [보내기]를 다시 누르면 남은 사진을 보내요.' : '구분을 고르고 품목 · 수량을 적어 주세요. 사진은 선택이에요.';
+    rtBtn();
+  }
+  async function rtSend(btn) {
+    const c = RT.manual ? { name: RT.name.replace(/[\[\]\n]/g, ' ').trim().slice(0, 60), code: '직접입력' } : RT.pick, text = RT.text.trim();
+    if (!c || !c.name || !RT.kind || !text) return;
+    btn.disabled = true; btn.textContent = '보내는 중…';
+    const kind = RT.kind;
+    const body = RT.sent ? clTag(c) + '📦 ' + kind + ' · 사진 ' + RT.ph.length + '장 추가' : clTag(c) + '📦 ' + kind + '\n' + text;
+    try {
+      await postWithPhotos({ p_body: body, p_urgent: false, p_reply_to: null }, RT.ph, (st, n) => { if (!st) RT.sent = true; else btn.textContent = '사진 올리는 중 · 남은 사진 ' + n + '장'; });
+      rtClose(); render(true); bridge(true).then(() => poll(false)); toast(kind + ' 내용을 보냈어요');
+    } catch (e) { if (RT.sent && !RT.ph.length) { rtClose(); render(true); toast(kind + ' 내용을 보냈어요'); return; } rtDraw(); toast(RT.sent ? '글은 보냈고 사진 ' + RT.ph.length + '장을 못 보냈어요 (' + e.message + ')' : e.message); }
+  }
+  $('rtb').onclick = rtOpen;
+  $('rtsh').onclick = (e) => {
+    if (e.target === $('rtsh')) return rtClose();
+    if (trayClick(e)) return;
+    const ci = e.target.closest('[data-rtc]'); if (ci) { const i = +ci.dataset.rtc; if (i < 0) { RT.manual = true; RT.pick = null; } else { RT.pick = CL.list[i]; RT.manual = false; } rtDraw(); if (RT.manual) { const n = $('rtn'); if (n) n.focus(); } return; }
+    const kk = e.target.closest('[data-rtk]'); if (kk) { RT.kind = kk.dataset.rtk; $('rtbody').querySelectorAll('[data-rtk]').forEach((x) => x.classList.toggle('on', x === kk)); return rtBtn(); }
+    if (e.target.id === 'rtback') { if (RT.sent) return rtClose(); RT.pick = null; RT.manual = false; return rtDraw(); }
+    if (e.target.id === 'rtgo') return rtSend(e.target);
+  };
+  $('rtsh').oninput = (e) => {
+    if (e.target.id === 'rtt') { RT.text = e.target.value; rtBtn(); }
+    else if (e.target.id === 'rtn') { RT.name = e.target.value; rtBtn(); }
+    else if (e.target.id === 'rtq') { RT.q = e.target.value; rtList(); }
+  };
 
   // ---- 글 누르기: 사진 크게 / 답장·복사
   $('list').addEventListener('click', (e) => {
