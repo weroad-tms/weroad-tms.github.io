@@ -149,9 +149,11 @@ textarea:focus{border-color:#5B636C}
       <button class="send" id="send">전송</button>
     </div>
     <input type="file" id="file" accept="image/*" capture="environment" hidden>
+    <input type="file" id="file2" accept="image/*" multiple hidden>
   </footer>
 </div>
 <div id="viewer"><img id="vimg" alt=""></div>
+<div class="menu" id="phmenu"><div><button id="ph-cam">📷  촬영</button><button id="ph-alb">🖼  앨범에서 고르기</button><button id="ph-x">닫기</button></div></div>
 <div class="menu" id="menu"><div><button id="mn-r">↩︎  답장하기</button><button id="mn-c">⧉  글 복사</button><button id="mn-x">닫기</button></div></div>
 <div class="sheet" id="clsh"><div><h3>거래처 고르기</h3><p id="clsub">문의할 거래처를 골라 주세요. 글 앞에 거래처 이름과 상온코드가 붙어요.</p><input id="clq" placeholder="거래처 이름·상온코드 검색" autocomplete="off" hidden><div class="ls" id="clls"></div></div></div>
 <div class="sheet" id="rdsh"><div><h3>🔁 재배송 완료 보내기</h3><p id="rdsub">재배송한 거래처를 고르고 사진을 찍어 보내면 소속 채널에 「재배송하였습니다」로 올라가요.</p><div id="rdbody"></div></div></div>
@@ -460,8 +462,13 @@ textarea:focus{border-color:#5B636C}
       + (arr.length < PH_MAX ? '<div class="add" data-phadd="' + kind + '" role="button" aria-label="사진 촬영">📷</div>' : '');
   }
   function trayUi() { $('ptray').hidden = !PH.length; $('ptray').innerHTML = PH.length ? trayHtml(PH, 'main') : ''; }
-  function shoot(kind) { phTarget = kind; $('file').click(); }
+  // 12/28 문의 입력칸: 📷 → [촬영] / [앨범에서 고르기] (저장된 사진·캡처 보내기) · 재배송 완료는 촬영만 그대로
+  function shoot(kind) { phTarget = kind; if (kind === 'rd') $('file').click(); else $('phmenu').style.display = 'flex'; }
   $('pic').onclick = () => shoot('main');
+  $('phmenu').onclick = (e) => { if (e.target === $('phmenu')) $('phmenu').style.display = 'none'; };
+  $('ph-x').onclick = () => { $('phmenu').style.display = 'none'; };
+  $('ph-cam').onclick = () => { $('phmenu').style.display = 'none'; phTarget = 'main'; $('file').click(); };
+  $('ph-alb').onclick = () => { $('phmenu').style.display = 'none'; phTarget = 'main'; $('file2').click(); };
   $('file').onchange = async () => {
     const f = $('file').files[0]; $('file').value = '';
     if (!f) return;
@@ -469,6 +476,17 @@ textarea:focus{border-color:#5B636C}
     if (arr.length >= PH_MAX) return toast('사진은 ' + PH_MAX + '장까지예요');
     try { const blob = await shrink(f); arr.push({ blob, url: URL.createObjectURL(blob) }); } catch (e) { toast('사진을 읽지 못했어요'); }
     if (phTarget === 'rd') rdDraw(); else trayUi();
+  };
+  $('file2').onchange = async () => {
+    const fs = [...($('file2').files || [])]; $('file2').value = '';
+    if (!fs.length) return;
+    let bad = 0, over = 0;
+    for (const f of fs) {
+      if (PH.length >= PH_MAX) { over++; continue; }
+      try { const blob = await shrink(f); if (!blob) throw new Error('x'); PH.push({ blob, url: URL.createObjectURL(blob) }); } catch (e) { bad++; }
+      trayUi();
+    }
+    if (over) toast('사진은 ' + PH_MAX + '장까지예요 · ' + over + '장은 빠졌어요'); else if (bad) toast('사진 ' + bad + '장을 읽지 못했어요');
   };
   function trayClick(e) {
     const x = e.target.closest('[data-phx]'); if (x) { const [k, i] = x.dataset.phx.split(':'); (k === 'rd' ? RD.ph : PH).splice(+i, 1); if (k === 'rd') rdDraw(); else trayUi(); return true; }
