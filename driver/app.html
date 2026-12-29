@@ -280,6 +280,10 @@
   .sh-x .bx.voc{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.45)}.sh-x .bx.voc b.h{color:#FCA5A5}
   .sh-x .bx.conf{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4)}.sh-x .bx.conf b.h{color:#FCD34D}
   .sh-x .bx.nol{background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.35)}.sh-x .bx.nol b.h{color:#FDE68A}
+  /* 12/29 크게 보기(장치 zv): 주의사항을 금액 위에 큰 상자로 — 첫 배송 · 담당 변경도 상자, 상자가 있는 딱지는 숨김 */
+  .sh-x .bx.new{background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.5)}.sh-x .bx.new b.h{color:#FDBA74}.sh-x .bx.chg{background:rgba(167,139,250,.14);border:1px solid rgba(167,139,250,.5)}.sh-x .bx.chg b.h{color:#C4B5FD}
+  .sh-zoom.zv .sh-x .bx{font-size:17px;line-height:1.55;padding:12px 14px;margin-top:8px}.sh-zoom.zv .sh-x .bx b.h{font-size:15.5px;margin-bottom:4px}.sh-zoom.zv .sh-onz{margin-bottom:10px}.sh-zoom.zv .shr .sh-x,.sh-zoom.zv .shr .sh-tg{margin-left:0}
+  .sh-zoom.zv .sh-tg .t-new,.sh-zoom.zv .sh-tg .t-chg,.sh-zoom.zv .sh-tg .t-voc,.sh-zoom.zv .sh-tg .t-conf,.sh-zoom.zv .sh-tg .t-adr,.sh-zoom.zv .sh-tg .t-nol{display:none}
   /* 11/26 주소 변경: 바뀐 뒤 처음 가는 기사에게만 */
   .sh-x .bx.adr{background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.5)}.sh-x .bx.adr b.h{color:#7DD3FC}.sh-x .bx.adr s{opacity:.6}
   .sh-tg .t-adr::before{background:#38BDF8}.ad-tag{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#38BDF8;color:#0B1A24;font-size:13px;font-weight:900}
@@ -627,14 +631,14 @@
     let P = null;
     const load = () => P || (P = of(SERVER + '/rest/v1/rpc/test_sched_get', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: JSON.stringify({ p_name: cfg.n, p_token: cfg.tok }) })
       .then((r) => (r.ok ? r.json() : null)).then((v) => (v && Array.isArray(v.stops) && v.stops.length ? v : null)).catch(() => null)
-      .then((v) => { if (v) try { const b = document.createElement('div'); b.className = 'ts-badge'; b.textContent = '시험 일정 · 위펀오피스에 반영 안 됨'; document.body.appendChild(b); } catch (e) { /* noop */ } return v; }));
+      .then((v) => { if (v) try { const b = document.createElement('div'); b.className = 'ts-badge'; b.textContent = '실제 코스 일정 · 위펀오피스 반영만 안 됨'; document.body.appendChild(b); } catch (e) { /* noop */ } return v; }));
     const J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'Content-Type': 'application/json' } });
     const sp = (s) => { const cl = String(s.cl || ''), i = cl.indexOf(' - '); return i >= 0 ? [cl.slice(0, i), cl.slice(i + 3)] : [cl, cl]; };
     const det = (s, i) => { const id = 990001 + i, o = st[id] || {}, nm = sp(s);
       return { detailId: id, id, orderId: 790001 + i, sequence: o.seq || i + 1, meridiem: o.mer || null, stepCase: 'D', deliveryCycle: '매주', examineYN: 'N', stockSurveyYN: 'N', coffeeMachineYN: 'N', startDeliveryAvailable: true,
         deliveryStartAt: o.go || null, taskStartAt: o.task || null, doneYN: o.done ? 'Y' : 'N', taskDoneAt: o.done || null, notice: '',
         coordinate: +s.lat && +s.lng ? { latitude: String(s.lat), longitude: String(s.lng) } : null,
-        branch: { branchId: s.bid || 9900001 + i, companyName: nm[0], branchName: nm[1], address: s.addr || '', driveCourse: '시험', parkingMemo: s.memo || '', entranceType: '', unableDeliveryTime: '', workingTime: '', branchMembers: [] } }; };
+        branch: { branchId: s.bid || 9900001 + i, companyName: nm[0], branchName: nm[1], address: s.addr || '', driveCourse: '시험', parkingMemo: s.memo || '', entranceType: s.ent || '', unableDeliveryTime: s.unable || '', workingTime: s.wt || '', branchMembers: Array.isArray(s.members) ? s.members : [] } }; };
     const sch = (T, d) => ({ id: 990000, deliveryDate: d || D0(), uniformYN: 'Y', driveCourse: '시험', allSetMeridiem: false, deliveryManager: { name: cfg.n, avgScore: 5, agreeToTerms: 'Y' }, details: T.stops.map(det) });
     const recs = (T) => T.stops.map((s, i) => { const o = st['ck' + i] || {}, pre = !o.un; return { id: 'ts' + i, code: String(s.code), name: sp(s)[1], addr: s.addr || '', course: '시험', amb: s.amb || '시험', chl: '', needA: true, needC: false, ckA: pre || !!o.A, ckC: false, amtA: +s.amt || 0, amtC: 0, frozen: false }; });
     const prog = (R) => ({ ambient_total: R.filter((r) => r.needA).length, ambient_done: R.filter((r) => r.ckA).length, chilled_total: 0, chilled_done: 0 });
@@ -647,7 +651,7 @@
       if (x) { const o = st[x[1]] = st[x[1]] || {}; if (x[2] === 'start-delivery') o.go = now(); else if (x[2] === 'cancel-delivery') delete o.go; else if (x[2] === 'start-task') o.task = now(); else o.done = now(); save(); return null; }
       x = p.match(/^schedules\/details\/(\d+)\/tasks$/); if (x) { const y = sch(T).details.find((z) => String(z.detailId) === x[1]) || {}; return { scheduleDetail: { stepCase: y.stepCase, isLast: false, branch: y.branch, doneYN: y.doneYN }, stepInfo: { curStep: 1 }, memos: [] }; }
       if (/sequences$/.test(p) && m === 'PATCH') { ((b.body && b.body.schedules) || []).forEach((s) => { const o = st[s.deliveryScheduleDetailId] = st[s.deliveryScheduleDetailId] || {}; if (s.sequence) o.seq = s.sequence; if (s.meridiem) o.mer = s.meridiem; }); save(); return null; }
-      if (p === 'reference') return { content: [], totalElements: 0 };
+      if (p === 'reference') { const s = T.stops.find((y, i) => String(y.bid || 9900001 + i) === String(q.branchId)), c = s && Array.isArray(s.refs) ? s.refs : []; return { content: c, totalElements: c.length }; }
       if (/images$|display$|^items$|^task-inspections\/coffee$/.test(p) && m === 'GET') return [];
       return null; };
     const flags = (T) => { const f = {}; T.stops.forEach((s) => { f[String(s.code)] = { ...(s.fl && typeof s.fl === 'object' ? s.fl : {}), cl: s.cl, amt: +s.amt || 0, addr: s.addr || '' }; }); return f; };
@@ -889,7 +893,7 @@
 
 
   // 11/20 앱 안 업데이트: 서버의 새 index.html 빌드 번호가 다르면 [업데이트] 버튼 → 새로 불러오기 (홈 화면에 다시 추가할 필요 없음)
-  const BUILD = '20261229-1';
+  const BUILD = '20261229-2';
   try { document.getElementById('ver').textContent = 'v' + BUILD.slice(2, 8) + '-' + BUILD.split('-')[1]; } catch (e) {}
   async function updCheck() {
     try {
@@ -2319,7 +2323,7 @@
     } catch (e) { /* 못 읽으면 지금 자료 그대로 */ }
   }
   let FT = {};
-  try { if (cfg.demo) FT = localStorage.getItem('wr-ft-demo') === '0' ? {} : { rt: { deadline: '08:00' }, rd: { dwell: 30 }, qs: {}, voc: { days: 90 } }; else { const c = JSON.parse(sessionStorage.getItem('wr-ft') || 'null'); if (c && c.n === cfg.n && c.v && typeof c.v === 'object') FT = c.v; } } catch (e) { FT = {}; }
+  try { if (cfg.demo) FT = localStorage.getItem('wr-ft-demo') === '0' ? {} : { rt: { deadline: '08:00' }, rd: { dwell: 30 }, qs: {}, voc: { days: 90 }, zv: {} }; else { const c = JSON.parse(sessionStorage.getItem('wr-ft') || 'null'); if (c && c.n === cfg.n && c.v && typeof c.v === 'object') FT = c.v; } } catch (e) { FT = {}; }
   const ftOn = (k) => !!(FT && FT[k] && typeof FT[k] === 'object');
   async function ftLoad() {
     if (!loggedIn() || cfg.demo) return;
@@ -2454,24 +2458,24 @@
     const dmOk = shDmOn(), MT = dmOk ? shDmMatch() : { m: {}, rest: [] }, gate = dmOk && (pend.cards.length || pend.loads) ? [pend.loads ? `상차 체크 ${pend.loads}건` : '', pend.cards.length ? `요약카드 확인 ${pend.cards.length}곳` : ''].filter(Boolean).join('·') + '을 끝내면 출발할 수 있어요' : '';
     // 11/22 배송 순서를 바꾸면 실적표도 그 순서로 (짝 맞은 거래처끼리 자리만 바꿈, 짝 없는 곳은 제자리)
     const ord = dmOk ? shOrd(rs, MT) : rs.slice();
-    const FL = FL_ON();
+    const FL = FL_ON(), ZV = ftOn('zv');   // 12/29 zv = 크게 보기에서 주의사항을 금액 위에 큰 상자로 (장치에 든 기사만)
     const body = ord.map((r, i) => { const f = fOf(r) || {}, need = reqOf(r), rd = SH.reads.has(String(r.code)), m = am(r), dx = MT.m[r.code];
       const adx = dx ? adOf(dx) : null;
       const tg = [adx ? '<span class="t-adr">주소 변경</span>' : '', f.new ? '<span class="t-new">첫 배송</span>' : '', f.chg ? `<span class="t-chg">담당 변경 (평소 ${esc(f.chg)})</span>` : '', f.voc ? '<span class="t-voc">최근 VOC</span>' : '', f.conf ? '<span class="t-conf">혼동 주의</span>' : '', r.frozen ? '<span class="t-fz">냉동 배송 있음</span>' : '', noLoc(r) ? '<span class="t-nol">로케이션 없음</span>' : '', SEC[String(r.code)] ? '<span class="t-sec">보안 거래처 · 사진 없이 완료</span>' : ''].join('');
-      const ex = [adx ? `<div class="bx adr"><b class="h">주소 변경 · ${esc(mnAt(adx.at))}</b>새 주소: ${esc(adx.addr || '')}${adx.prev ? `<br><s>이전: ${esc(adx.prev)}</s>` : ''}<br>주소가 바뀐 뒤 처음 가는 거래처예요. 새 주소를 꼭 확인하세요.</div>` : '', f.voc ? f.voc.map((v) => `<div class="bx voc"><b class="h">최근 VOC · ${esc(String(v.d || '').slice(5).replace('-', '/'))}</b>${esc(v.t)}</div>`).join('') : '', f.conf ? `<div class="bx conf"><b class="h">혼동 주의</b>같은 건물에 다른 거래처: ${f.conf.map(esc).join(' · ')} — 층·호 꼭 확인</div>` : '', noLoc(r) ? '<div class="bx nol"><b class="h">로케이션 없음</b>도크장 앞 파레트 확인</div>' : ''].join('');
-      const ad = addrOf(r);
+      const ex = [adx ? `<div class="bx adr"><b class="h">주소 변경 · ${esc(mnAt(adx.at))}</b>새 주소: ${esc(adx.addr || '')}${adx.prev ? `<br><s>이전: ${esc(adx.prev)}</s>` : ''}<br>주소가 바뀐 뒤 처음 가는 거래처예요. 새 주소를 꼭 확인하세요.</div>` : '', ZV && f.new ? '<div class="bx new"><b class="h">첫 배송</b>오늘 처음 가는 거래처예요. 주소 · 출입 방법을 꼭 확인하세요.</div>' : '', ZV && f.chg ? `<div class="bx chg"><b class="h">담당 변경</b>평소 ${esc(f.chg)} 기사님 담당이에요. 진열 위치를 확인하세요.</div>` : '', f.voc ? f.voc.map((v) => `<div class="bx voc"><b class="h">최근 VOC · ${esc(String(v.d || '').slice(5).replace('-', '/'))}</b>${esc(v.t)}</div>`).join('') : '', f.conf ? `<div class="bx conf"><b class="h">혼동 주의</b>같은 건물에 다른 거래처: ${f.conf.map(esc).join(' · ')} — 층·호 꼭 확인</div>` : '', noLoc(r) ? '<div class="bx nol"><b class="h">로케이션 없음</b>도크장 앞 파레트 확인</div>' : ''].join('');
+      const ad = addrOf(r), onz = `<div class="sh-onz">${tg ? `<div class="sh-tg">${tg}</div>` : ''}${ex ? `<div class="sh-x">${ex}</div>` : ''}</div>`;
       const cl = String(f.cl || ''), ci = cl.indexOf(' - '), wnm = ci >= 0 ? cl.slice(ci + 3) : cl, wco = ci >= 0 ? cl.slice(0, ci) : '';   // 11/22 위펀오피스 기준정보 이름 (금액은 판매가 그대로)
       return `<div class="shr ${need && !rd ? 'req' : ''}" data-zc="${esc(r.code)}"><div class="shn"><i>${i + 1}</i><b>${esc(wnm || r.name)}</b>${dx && !FL ? mnBtn(dx) : ''}</div>
         ${(() => { const ad2 = ad || (dx && dmBr(dx).address) || ''; return `<div class="sha">${ad2 ? esc(ad2) : '<span style="opacity:.5">주소 정보 없음</span>'}${(dx && dx.coordinate && +dx.coordinate.latitude) || ad2 ? `<button type="button" class="sh-nv" data-dm="nav" data-id="${dx ? esc(dmId(dx)) : ''}" data-addr="${esc(ad2)}" data-nm="${esc(wnm || r.name)}">길안내</button>` : ''}</div>`; })()}
-        <div class="shm"><span><label>상온</label>${cell(m.a)}</span><span><label>저온</label>${cell(m.c)}</span><span class="t"><label>합계</label>${won(m.s)}</span></div>
-        ${tg || ex ? `<div class="sh-tap">👆 눌러서 주의사항 확인</div><div class="sh-onz">${tg ? `<div class="sh-tg">${tg}</div>` : ''}${ex ? `<div class="sh-x">${ex}</div>` : ''}</div>` : ''}${FL ? (dx ? `<div class="sh-ord">${shSeqHtml(dx, dmActDay())}${shMerHtml(dx, dmActDay())}${rdEta(dx)}</div>` : '') : `${need || f.pub ? `<button class="sh-btn ${rd || !need ? 'ok' : ''}" data-card="${esc(r.code)}">${need ? (rd ? '✓ 요약카드 확인함' : '요약카드 확인 (필수)') : '요약카드 보기'}</button>` : ''}${dx ? shDmHtml(dx, gate) : ''}`}</div>`; }).join('');
+        ${ZV && (tg || ex) ? onz : ''}<div class="shm"><span><label>상온</label>${cell(m.a)}</span><span><label>저온</label>${cell(m.c)}</span><span class="t"><label>합계</label>${won(m.s)}</span></div>
+        ${tg || ex ? `<div class="sh-tap">👆 눌러서 주의사항 확인</div>${ZV ? '' : onz}` : ''}${FL ? (dx ? `<div class="sh-ord">${shSeqHtml(dx, dmActDay())}${shMerHtml(dx, dmActDay())}${rdEta(dx)}</div>` : '') : `${need || f.pub ? `<button class="sh-btn ${rd || !need ? 'ok' : ''}" data-card="${esc(r.code)}">${need ? (rd ? '✓ 요약카드 확인함' : '요약카드 확인 (필수)') : '요약카드 보기'}</button>` : ''}${dx ? shDmHtml(dx, gate) : ''}`}</div>`; }).join('');
     const dmTop = !dmOk ? '' : DM.err ? `<div class="card warn">배송 정보를 못 불러왔어요: ${esc(DM.err)} <button type="button" class="dm-btn" data-dm="old">구 버전화면</button></div>`
       : SH.dmBusy && !(DM.sch && DM.d === L.d) ? '<div class="card msg">배송 진행 상태 읽는 중…</div>'
       : `<div class="sh-dmbar"><span>배송 ${((DM.sch && DM.sch.details) || []).length}곳 · 완료 ${((DM.sch && DM.sch.details) || []).filter((x) => x.doneYN === 'Y').length}</span><button type="button" class="dm-btn" data-dm="old">구 버전화면</button></div>`;
     const restH = dmOk && MT.rest.length ? `<div class="card shl"><div class="sh-dmrest">실적표에 없는 배송 ${MT.rest.length}곳</div>${MT.rest.map((x) => `<div class="shr"><div class="shn"><b>${esc(dmBr(x).branchName || dmBr(x).companyName || '거래처')}</b>${mnBtn(x)}</div><div class="sha">${esc(dmBr(x).companyName || '')}</div>${shDmHtml(x, gate)}</div>`).join('')}</div>` : '';
     // 11/22 거래처 1곳 크게 보기 (카드 빈 곳을 누르면 열림)
     let zH = ''; if (SH.zoom) { const tmp = document.createElement('div'); tmp.innerHTML = body; const zr = tmp.querySelector(`.shr[data-zc="${CSS.escape(String(SH.zoom))}"]`);
-      if (zr) zH = `<div class="sh-zoom"><div class="sh-zt"><b>크게 보기</b><button type="button" data-zclose="1">닫기 ✕</button></div><div class="shl" style="--z:1.2">${zr.outerHTML}</div></div>`; else SH.zoom = null; }
+      if (zr) zH = `<div class="sh-zoom${ftOn('zv') ? ' zv' : ''}"><div class="sh-zt"><b>크게 보기</b><button type="button" data-zclose="1">닫기 ✕</button></div><div class="shl" style="--z:1.2">${zr.outerHTML}</div></div>`; else SH.zoom = null; }
     try { document.querySelectorAll('#t-sh > .card.msg').forEach((e) => { e.hidden = FL; }); } catch (e) { /* noop */ }
     const merN = FL && dmOk ? ((DM.sch && DM.d === L.d && DM.sch.details) || []).filter((x) => !x.meridiem && x.doneYN !== 'Y').length : 0;
     const flBtn = FL ? (flGet('sh') ? `<div class="fl-ok">✓ 오늘 실적표 확인했어요</div>${flCur() && flCur() !== 'sh' ? `<button type="button" class="fl-next" data-fl="next">다음: ${esc(hmLbl(flCur()).t)} →</button>` : ''}` : `<button type="button" class="fl-next" data-fl="sh">확인했어요<small>다음: 운행 시작</small></button>`) : '';
