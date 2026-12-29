@@ -640,8 +640,8 @@
         coordinate: +s.lat && +s.lng ? { latitude: String(s.lat), longitude: String(s.lng) } : null,
         branch: { branchId: s.bid || 9900001 + i, companyName: nm[0], branchName: nm[1], address: s.addr || '', driveCourse: '시험', parkingMemo: s.memo || '', entranceType: s.ent || '', unableDeliveryTime: s.unable || '', workingTime: s.wt || '', branchMembers: Array.isArray(s.members) ? s.members : [] } }; };
     const sch = (T, d) => ({ id: 990000, deliveryDate: d || D0(), uniformYN: 'Y', driveCourse: '시험', allSetMeridiem: false, deliveryManager: { name: cfg.n, avgScore: 5, agreeToTerms: 'Y' }, details: T.stops.map(det) });
-    const recs = (T) => T.stops.map((s, i) => { const o = st['ck' + i] || {}, pre = !o.un; return { id: 'ts' + i, code: String(s.code), name: sp(s)[1], addr: s.addr || '', course: '시험', amb: s.amb || '시험', chl: '', needA: true, needC: false, ckA: pre || !!o.A, ckC: false, amtA: +s.amt || 0, amtC: 0, frozen: false }; });
-    const prog = (R) => ({ ambient_total: R.filter((r) => r.needA).length, ambient_done: R.filter((r) => r.ckA).length, chilled_total: 0, chilled_done: 0 });
+    const recs = (T) => T.stops.map((s, i) => { const o = st['ck' + i] || {}, pre = !o.un; return { id: 'ts' + i, code: String(s.code), name: sp(s)[1], addr: s.addr || '', course: '시험', amb: s.amb || '시험', chl: s.chl || '', needA: true, needC: !!s.chl, ckA: pre || !!o.A, ckC: !!s.chl && (pre || !!o.C), amtA: +s.amt || 0, amtC: s.chl ? +s.amtC || 0 : 0, frozen: false }; });
+    const prog = (R) => ({ ambient_total: R.filter((r) => r.needA).length, ambient_done: R.filter((r) => r.ckA).length, chilled_total: R.filter((r) => r.needC).length, chilled_done: R.filter((r) => r.ckC).length });
     const DMR = (T, b) => { const p = String(b.path || ''), m = String(b.method || 'GET').toUpperCase(), q = b.query || {};
       if (b.op === 'login') return { type: 'ISSUED', token: { accessToken: 'ts', grantType: 'Bearer', refreshToken: 'ts' } };
       if (b.op === 'upload') return { uploadUrl: '', contentLength: 1, originalFileName: 'ts.jpg', type: b.type || '' };
@@ -663,7 +663,7 @@
       const T = await load(); if (!T) return of(u, o);
       const body = (() => { try { return JSON.parse((o && o.body) || '{}'); } catch (e) { return {}; } })();
       if (isDm) return J({ ok: true, status: 200, data: DMR(T, body) });
-      if (isDrv) { if (body.act === 'check') { const i = +String(body.id).replace('ts', ''); const o2 = st['ck' + i] = st['ck' + i] || {}; o2.A = !!body.checked; o2.un = !body.checked; save(); }
+      if (isDrv) { if (body.act === 'check') { const i = +String(body.id).replace('ts', ''); const o2 = st['ck' + i] = st['ck' + i] || {}; o2[body.temp === 'chilled' || body.temp === 'C' ? 'C' : 'A'] = !!body.checked; o2.un = !body.checked; save(); }
         const R = recs(T); return J({ ok: true, records: R, progress: prog(R), departed: null, drivers: [] }); }
       return J(STUB[r[1]](T, body));
     };
@@ -893,7 +893,7 @@
 
 
   // 11/20 앱 안 업데이트: 서버의 새 index.html 빌드 번호가 다르면 [업데이트] 버튼 → 새로 불러오기 (홈 화면에 다시 추가할 필요 없음)
-  const BUILD = '20261229-2';
+  const BUILD = '20261229-3';
   try { document.getElementById('ver').textContent = 'v' + BUILD.slice(2, 8) + '-' + BUILD.split('-')[1]; } catch (e) {}
   async function updCheck() {
     try {
