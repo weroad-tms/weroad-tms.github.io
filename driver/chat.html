@@ -354,11 +354,11 @@ textarea:focus{border-color:#5B636C}
     try { const v = await rpc('chat_closed_my', P()); if (Array.isArray(v)) { const s = new Set(v.map(Number)), ch = s.size !== QS.closed.size || [...s].some((x) => !QS.closed.has(x)); QS.closed = s; if (ch) render(); } } catch (e) { /* 못 읽으면 앞에 읽은 것 그대로 */ }
     QS.busy = false;
   }
-  function qsOf(r) {   // 이 글 아래에 붙일 상태 (없으면 '')
+  function qsOf(r) {   // 이 글 아래에 붙일 상태 (없으면 '') · 회수 · 폐기 방은 기록용이라 붙이지 않음
     try {
-      if (!QS.on || !r.mine || r.reply_to || r.role === 'wefun' || r.role === 'carrier' || (r.src === 'app' && r.push_state && r.push_state !== 'ok')) return '';
+      if (!QS.on || RT_ROOM || !r.mine || r.reply_to || r.role === 'wefun' || r.role === 'carrier' || (r.src === 'app' && r.push_state && r.push_state !== 'ok')) return '';
       if (/🔁 재배송 완료/.test(r.body || '')) return '';
-      if (QS.closed.has(r.id) || okDone(r.id)) return '<span class="qs d">' + (RT_ROOM ? '확인됨' : '완료') + '</span>';
+      if (QS.closed.has(r.id) || okDone(r.id)) return '<span class="qs d">완료</span>';
       if (rows.some((x) => !x.mine && (x.role === 'wefun' || x.role === 'carrier') && x.reply_to && (rootOf(x) || {}).id === r.id)) return '<span class="qs a">처리 중</span>';
       return '<span class="qs">접수</span>';
     } catch (e) { return ''; }
