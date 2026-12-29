@@ -86,6 +86,7 @@ textarea:focus{border-color:#5B636C}
 .ctag{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:1px 7px;margin-bottom:4px;background:#F6DF0026;border:1px solid #F6DF0080}
 .m.me .ctag{background:#16181B1f;border-color:#16181B55}
 .dtag{display:inline-block;font-size:11px;font-weight:800;border-radius:4px;padding:0 5px;margin-bottom:3px;background:var(--grn);color:#0E2A1A}
+.qsw{margin:5px 0 0}.m.me .qsw{text-align:right}.qs{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 8px;background:#2C3136;color:#C9CED4}.qs.a{background:rgba(59,130,246,.22);color:#93C5FD}.qs.d{background:rgba(47,158,91,.28);color:#86EFAC}
 .okb{display:block;margin:6px 0 0;height:38px;padding:0 14px;border-radius:10px;background:var(--y);color:#16181B;font-size:14px;font-weight:800}
 .okb:disabled{opacity:.5}
 /* 12/17 촬영 사진 모아 보내기 · 재배송 */
@@ -337,6 +338,49 @@ textarea:focus{border-color:#5B636C}
     if (r.push_state === 'fail') return '<span class="st fail">전송 실패 · 다시 시도 중</span>';
     return '<span class="st">보내는 중</span>';
   }
+  // ===== 12/28 문의 처리 상태 (장치 qs) — 내 문의 글 아래에 접수 → 처리 중 → 완료 (회수 · 폐기 방은 접수 → 확인됨)
+  //  · 접수 = 슬랙에 올라감 · 처리 중 = 위펀 물류나 운송사 답글이 달림 · 완료/확인됨 = 물류팀이 종결(슬랙 「//종결」 · 버튼)했거나 내가 [확인했습니다]를 누름
+  //  · 장치(drv_feats.qs)에 든 기사만 보임. 상태를 못 읽으면 표시만 안 나오고 문의방은 그대로 · 종결 여부는 30초에 한 번만 확인
+  const QS = { on: false, closed: new Set(), at: 0, busy: false };
+  async function qsInit() {
+    QS.on = false; QS.closed = new Set(); QS.at = 0;
+    if (!A || A.kind !== 'd') return;
+    try { const v = await rpc('drv_feats', { p_name: A.name, p_token: A.token }); QS.on = !!(v && typeof v === 'object' && v.qs); } catch (e) { QS.on = false; }
+    if (QS.on) { render(); qsLoad(true); }
+  }
+  async function qsLoad(force) {
+    if (!QS.on || QS.busy || !A || A.kind !== 'd' || (!force && Date.now() - QS.at < 30000)) return;
+    QS.busy = true; QS.at = Date.now();
+    try { const v = await rpc('chat_closed_my', P()); if (Array.isArray(v)) { const s = new Set(v.map(Number)), ch = s.size !== QS.closed.size || [...s].some((x) => !QS.closed.has(x)); QS.closed = s; if (ch) render(); } } catch (e) { /* 못 읽으면 앞에 읽은 것 그대로 */ }
+    QS.busy = false;
+  }
+  function qsOf(r) {   // 이 글 아래에 붙일 상태 (없으면 '')
+    try {
+      if (!QS.on || !r.mine || r.reply_to || r.role === 'wefun' || r.role === 'carrier' || (r.src === 'app' && r.push_state && r.push_state !== 'ok')) return '';
+      if (/🔁 재배송 완료/.test(r.body || '')) return '';
+      if (QS.closed.has(r.id) || okDone(r.id)) return '<span class="qs d">' + (RT_ROOM ? '확인됨' : '완료') + '</span>';
+      if (rows.some((x) => !x.mine && (x.role === 'wefun' || x.role === 'carrier') && x.reply_to && (rootOf(x) || {}).id === r.id)) return '<span class="qs a">처리 중</span>';
+      return '<span class="qs">접수</span>';
+    } catch (e) { return ''; }
+  }
+  // 시안 화면(?demo=1): 서버를 부르지 않고 가짜 글 몇 개만 보여 줌 (보내기 칸 없음) — 대표님 보고용
+  const DEMO_ON = q.get('demo') === '1';
+  function demoStart() {
+    A = { kind: 'x', name: 'wefun', token: '' }; me = { who: 'wefun', role: 'driver' };
+    $('gate').hidden = true; $('list').hidden = false; $('foot').hidden = true;
+    $('title').textContent = RT_ROOM ? '회수 · 폐기' : '배송 문의'; $('sub').textContent = '시안 화면 · 실제 자료 아님';
+    const t = (h, m) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString(); };
+    const M = (id, at, body) => ({ id, at, src: 'app', who: 'wefun', role: 'driver', org: null, body, photo: null, urgent: false, reply_to: null, push_state: 'ok', mine: true, rq: null });
+    const W = (id, at, body, to, rq) => ({ id, at, src: 'slack', who: PZ.name, role: 'wefun', org: null, body, photo: null, urgent: false, reply_to: to, push_state: null, mine: false, rq: { who: 'wefun', role: 'driver', body: rq, photo: false } });
+    rows = RT_ROOM
+      ? [M(1, t(8, 12), '[한빛솔루션_스마트냉장고 A · 30104] 📦 회수\n유통기한 지난 음료 6개 회수했습니다'), M(2, t(9, 40), '[오렌지북스_잠실 · 30108] 🗑 폐기\n파손된 과자 2봉 폐기했습니다')]
+      : [M(1, t(7, 58), '[그린필드컴퍼니 · 30105] 담당자가 자리에 없어 문 앞에 두고 갑니다'), W(2, t(8, 3), '확인했어요. 고객사에 안내했습니다.', 1, '담당자가 자리에 없어 문 앞에 두고 갑니다'),
+         M(3, t(9, 21), '[스카이브릿지_삼성 9층 · 30106] 화물 엘리베이터가 점검 중입니다. 계단으로 올려도 될까요?'), W(4, t(9, 24), '고객사에 확인하고 있어요. 잠시만 기다려 주세요.', 3, '화물 엘리베이터가 점검 중입니다'),
+         M(5, t(10, 5), '[미래인더스트리_본사 · 30107] 음료 1박스 모서리가 파손돼 있습니다')];
+    lastId = rows[rows.length - 1].id; firstId = 1; QS.on = true; QS.closed = new Set([1]);
+    render(true);
+    try { const b = document.createElement('div'); b.textContent = '시안 화면 · 실제 자료 아님'; b.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:99999;background:rgba(253,230,138,.92);color:#111;font:700 11px/1 sans-serif;padding:5px 8px;border-radius:8px;pointer-events:none'; document.body.appendChild(b); } catch (e) { /* noop */ }
+  }
   function render(keepBottom) {
     const L = $('list'), atBottom = keepBottom || L.scrollHeight - L.scrollTop - L.clientHeight < 80, prevH = L.scrollHeight, prevTop = L.scrollTop;
     let h = '';
@@ -354,6 +398,7 @@ textarea:focus{border-color:#5B636C}
       if (!r.mine) h += '<div class="av ' + avc + (same ? ' hide' : '') + '">' + (r.role === 'wefun' && PZ.photo ? '<img src="' + esc(PZ.photo) + '" alt="' + esc(PZ.name) + '">' : esc(initial(r))) + '</div>';
       h += '<div class="col">' + (!r.mine && !same ? '<div class="nm">' + nameLine(r) + '</div>' : '')
         + '<div class="row"><div class="bb' + (r.urgent ? ' urg' : '') + '">' + bubble(r) + '</div><div class="tm">' + stLabel(r) + hm(r.at) + '</div></div>'
+        + (qsOf(r) ? '<div class="qsw">' + qsOf(r) + '</div>' : '')
         + (okFor(r) ? '<button class="okb" data-ok="' + okFor(r) + '">확인했습니다</button>' : '') + '</div></div>';
       prev = r;
     }
@@ -383,6 +428,7 @@ textarea:focus{border-color:#5B636C}
       me = j.me; merge(j.rows || []);
       const fresh = (j.rows || []).filter((r) => r.id > n0 && !r.mine).length;
       if (fresh || pend.length || force) render();
+      qsLoad(false);
       if (fresh && document.hidden) { unseen += fresh; document.title = '(' + unseen + ') 위로드 배송 문의'; try { navigator.vibrate && navigator.vibrate(120); } catch (e) { /* noop */ } }
     } catch (e) {
       if (e.status && /로그인|참여자/.test(e.message)) { stop(); showGate(e.message, A.kind); A = null; }
@@ -403,6 +449,7 @@ textarea:focus{border-color:#5B636C}
     rows = []; lastId = 0;
     const L = setPZ(await rpc('chat_list', P({ p_after: 0 })));
     merge(L.rows || []); render(true);
+    qsInit();   // 12/28 문의 처리 상태 (장치에 든 기사만 · 기다리지 않음)
     clUi(); if (clOn()) clLoad();
     if (clOn() && !RT_ROOM && q.get('rd') === '1') rdOpen();   // 12/17 기사앱 홈 [재배송] 으로 들어온 경우
     if (clOn() && RT_ROOM && q.get('rt') === '1') rtOpen();   // 12/28 기사앱 홈 [회수 · 폐기] 로 들어온 경우
@@ -657,6 +704,7 @@ textarea:focus{border-color:#5B636C}
 
   // ---- 시작: 기사앱 로그인 → 운송사 로그인 → 로그인 화면
   (async function () {
+    if (DEMO_ON) { demoStart(); return; }
     const d = driverCfg(), g = guestCfg();
     const tries = [];
     if (q.get('as') !== 'g' && d) tries.push({ kind: 'd', name: d.n, token: d.tok });
