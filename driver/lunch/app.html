@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16181B">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="위로드 런치">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="../icon.svg?v=6" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=6">
+<title>위로드 런치 기사앱</title>
+<style>
+  :root{--bg:#16181B;--card:#202327;--line:#30353B;--tx:#EDEFF1;--sub:#A9AFB6;--go:#3DD68C;--load:#7AA2FF;--unload:#3DD68C;--collect:#F5B84B;--return:#C4A7FF}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  html,body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+  .wrap{max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
+  button,input{font:inherit;color:inherit}
+  button:focus-visible,a:focus-visible,label:focus-within,input:focus-visible{outline:3px solid #7AA2FF;outline-offset:2px}
+  .top{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .top img{width:34px;height:34px;border-radius:10px;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
+  .top b{font-size:18px}.dev{font-size:12px;font-weight:800;background:#F5B84B;color:#221700;border-radius:6px;padding:1px 6px}
+  .top button{margin-left:auto;border:0;background:rgba(255,255,255,.12);border-radius:12px;padding:9px 13px;font-size:15px;font-weight:700}
+  .btn{display:block;width:100%;border:0;border-radius:16px;padding:17px;font-size:19px;font-weight:800;background:var(--go);color:#062114;text-align:center;text-decoration:none}
+  .btn.g{background:#2B3036;color:var(--tx)}.btn:disabled{opacity:.55}
+  .card{background:var(--card);border-radius:18px;padding:18px;margin-bottom:12px}
+  h1{font-size:25px;line-height:1.3;margin:4px 0 6px}
+  .sub{color:var(--sub);font-size:16px;margin:0 0 16px}
+  label.f{display:block;font-size:15px;color:var(--sub);margin:14px 0 6px}
+  input[type=text],input[type=tel]{width:100%;background:#111315;border:1px solid var(--line);border-radius:14px;padding:15px;font-size:18px}
+  .err{background:#4A1F1F;color:#FFD5D5;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:16px}
+  .ok{background:#17382A;color:#C5F5DD;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:16px}
+  .strip{display:flex;align-items:center;gap:10px;font-size:16px;margin-bottom:14px;min-height:44px}.strip b{font-variant-numeric:tabular-nums}.strip span{flex:1}.strip .g{color:var(--tx);text-decoration:none;white-space:nowrap;border:0;background:#2B3036;border-radius:12px;padding:11px 15px;font-weight:700;font-size:16px}
+  .dot{width:12px;height:12px;border-radius:50%;background:#6B7178;flex:none}.dot.on{background:var(--go);box-shadow:0 0 0 5px rgba(61,214,140,.18)}.dot.w{background:#F5B84B}
+  .pg{height:8px;border-radius:4px;background:#2B3036;overflow:hidden;margin-bottom:16px}.pg i{display:block;height:100%;background:var(--go);border-radius:4px}
+  .load{--c:var(--load)}.unload{--c:var(--unload)}.collect{--c:var(--collect)}.return{--c:var(--return)}
+  .kd{font-size:15px;font-weight:800;color:#121212;background:var(--c);border-radius:8px;padding:2px 9px;flex:none}
+  .now{background:var(--card);border-radius:20px;border:2px solid var(--c);padding:20px;margin-bottom:20px}
+  .now .h{display:flex;align-items:center;gap:10px;font-size:18px;font-variant-numeric:tabular-nums}.now .h span:last-child:not(.kd):not(.t){margin-left:auto;color:var(--go);font-weight:700;font-size:16px}
+  .now .co{font-size:27px;font-weight:800;line-height:1.3;margin:12px 0 4px}.now .ad{color:var(--sub);font-size:18px}
+  .it{margin:14px 0 0;padding:0;font-size:18px;list-style:none}.it li{display:flex;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding:9px 0}.it b{white-space:nowrap}
+  .sm{display:flex;gap:8px;margin-top:12px}.sm>*{flex:1;border:0;background:#2B3036;border-radius:14px;padding:13px 8px;font-size:17px;font-weight:700;color:var(--tx);text-decoration:none;text-align:center}
+  .ph{display:flex;gap:8px;overflow-x:auto;margin-top:14px}
+  .ph button{position:relative;flex:none;width:92px;height:92px;border:0;padding:0;border-radius:12px;overflow:hidden;background:#2B3036;color:var(--sub);font-size:14px}
+  .ph img{width:100%;height:100%;object-fit:cover;display:block}.ph .q::after{content:"보내는 중";position:absolute;inset:auto 0 0;background:rgba(0,0,0,.7);color:#fff;font-size:13px;padding:2px 0}
+  h2{font-size:16px;color:var(--sub);margin:0 0 6px;font-weight:700}
+  .row{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:14px 2px;text-align:left;font-size:18px}.row time{color:var(--sub);font-variant-numeric:tabular-nums;flex:none;font-size:16px}.row .n{flex:1;min-width:0;font-weight:700}.row .ck{color:var(--go);font-weight:800;font-size:16px;flex:none}.row.d .n{color:var(--sub);font-weight:500}
+  .row .kd{font-size:14px;padding:1px 7px}
+  .big{text-align:center;padding:26px 8px}.big h1{font-size:28px}.big p{color:var(--sub);font-size:18px;margin:6px 0 0}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 26%);padding:26px 16px calc(14px + env(safe-area-inset-bottom))}.bar>div{max-width:528px;margin:0 auto}
+  .bar .btn{font-size:22px;padding:21px}.btn.c{background:var(--c);color:#121212}
+  ul.t{padding-left:20px;margin:0;font-size:16px}ul.t li{margin-bottom:8px}
+  .lnk{background:none;border:0;color:#A9C1FF;padding:13px 6px;font-size:16px;text-decoration:underline;display:inline-block}.ft{margin-top:18px;text-align:center}
+  ol.s{list-style:none;margin:0;padding:0;counter-reset:s}ol.s>li{counter-increment:s;background:var(--card);border-radius:18px;padding:18px;margin-bottom:12px;font-size:18px}ol.s>li::before{content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--tx);color:#16181B;font-weight:800;font-size:16px;margin-right:10px}ol.s .btn{margin-top:14px}ol.s small{display:block;color:var(--sub);font-size:16px;margin-top:6px}
+  .ac{display:flex;gap:8px;margin-top:14px}.ac>*{flex:1;border:0;border-radius:14px;min-height:56px;font-size:18px;font-weight:800;color:var(--tx);background:#2B3036}
+  #toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);background:#17382A;color:#C5F5DD;font-weight:800;font-size:18px;border-radius:14px;padding:13px 20px;z-index:9;width:max-content;max-width:90vw}
+  dialog{border:0;padding:0;background:#0B0C0D;color:var(--tx);border-radius:18px;max-width:94vw;width:520px}dialog::backdrop{background:rgba(0,0,0,.75)}dialog img{width:100%;max-height:66vh;object-fit:contain;display:block}.dl{padding:14px;display:flex;gap:8px}
+  .sum{padding:20px}.sum p{margin:0 0 16px;font-size:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="../icon.svg?v=6" alt=""><b>위로드 런치</b><span class="dev">DEV</span><button id="lo" hidden>로그아웃</button></div>
+  <section id="v-inst" hidden><div id="inst"></div></section>
+  <section id="v-login" hidden>
+    <h1>휴대폰번호로 시작하기</h1><p class="sub">런치팀에 등록된 번호를 넣어 주세요.</p>
+    <form id="f"><label class="f" for="p">휴대폰번호</label><input type="tel" id="p" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" required>
+    <div class="err" id="l-e" role="alert" hidden></div><button class="btn" style="margin-top:20px" id="l-b">시작하기</button></form>
+  </section>
+  <section id="v-agree" hidden>
+    <h1>위치정보 수집·이용 동의</h1>
+    <div class="card"><ul class="t">
+      <li><b>수집정보</b>: 휴대폰 위치(위도·경도), 속도, 정확도, 수집시각</li>
+      <li><b>수집시간</b>: 운행 시작을 누른 때부터 운행 종료까지만</li>
+      <li><b>이용목적</b>: 배송 진행 확인과 고객사 도착 안내, 사고·고장 등 긴급상황 대응</li>
+      <li><b>보관기간</b>: 이동 경로는 30일 뒤 자동 삭제</li>
+      <li><b>쓰지 않는 용도</b>: 근태 평가, 제재, 운송료 감액의 근거</li></ul>
+      <p class="sub" style="margin:10px 0 0">동의하지 않아도 불이익은 없고 언제든 철회할 수 있어요. 동의하지 않으면 사진만 올립니다. <a style="color:#A9C1FF" href="../loc-terms.html" target="_blank" rel="noopener">이용약관</a></p></div>
+    <button class="btn" id="a-y">동의하고 계속</button><div class="ft" style="margin-top:4px"><button class="lnk" id="a-n">동의하지 않음</button></div>
+  </section>
+  <section id="v-ios" hidden>
+    <h1>위치 설정</h1><p class="sub">처음 한 번만 하면 돼요.</p>
+    <ol class="s"><li><b>위치 앱 설치</b><small>앱스토어에서 Traccar Client를 받은 뒤 이 화면으로 돌아오세요.</small><a class="btn g" href="https://apps.apple.com/app/traccar-client/id843156974" target="_blank" rel="noopener">앱스토어 열기</a></li>
+    <li><b>설정 넣기</b><small>누르면 위치 앱이 열려요. 확인(OK)을 누르고 돌아오세요.</small><a class="btn g" id="i-cfg">설정 넣기</a></li></ol>
+    <p class="sub">운행 시작·종료를 누를 때 위치 앱이 잠깐 열려요. 화면 왼쪽 위 <b>위로드 런치</b>를 누르면 돌아옵니다.</p>
+    <button class="btn" id="i-ok">다 했어요</button><div class="ft" style="margin-top:4px"><button class="lnk" id="i-no">나중에 하기</button></div>
+  </section>
+  <section id="v-main" hidden>
+    <div class="err" id="m-e" role="alert" hidden></div>
+    <div id="body"></div>
+    <div class="ft" id="ft"></div>
+    <div class="bar"><div><button class="btn" id="go"></button></div></div>
+  </section>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<!-- 사진 고르는 동안 목록이 새로 그려져도 끊기지 않게 목록 밖에 둠 -->
+<input type="file" id="f-cam" accept="image/*" capture="environment" hidden><input type="file" id="f-alb" accept="image/*" multiple hidden>
+<script>
+(function () {
+  'use strict';
+  const BUILD = 'L20261229-2';
+  const SERVER = 'https://ridvdsluzfjxonqlavgm.supabase.co', KEY = 'sb_publishable_iP4DgQBqKFE_u7V929BCjw_CO4dxjWS', FN = SERVER + '/functions/v1/lunch';
+  const LS = 'wr-lunch', AGREE = 'L2026-12-29', $ = (i) => document.getElementById(i), APP = (/WeRoadLunch/.test(navigator.userAgent) && window.WeRoadApp) || null;   // 스낵·편의점 기사앱 안에서 열리면 쓰지 않음 (서버가 다름)
+  const IOS = /iPhone|iPad/i.test(navigator.userAgent), AND = /Android/i.test(navigator.userAgent);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const KD = { load: '상차', unload: '하차', collect: '회수', return: '반납' };
+  let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { cfg = {}; }
+  const save = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (e) { /* noop */ } };
+  const kst = (o) => new Date(Date.now() + 9 * 3600e3 + (o || 0) * 864e5).toISOString().slice(0, 10);
+  const hm = (t) => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' });
+  const STAND = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)), TC = 'org.traccar.client://';
+  const M = { off: 0, foc: '', j: null, urls: {}, q: [], busy: {}, app: {}, web: { on: false, at: 0, err: '' } };
+
+  async function rpc(f, b) {
+    let r; try { r = await fetch(SERVER + '/rest/v1/rpc/' + f, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); } catch (e) { const x = new Error('인터넷 연결을 확인해 주세요'); x.net = true; throw x; }
+    const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { /* noop */ }
+    if (!r.ok) { const x = new Error((j && j.message) || '서버 오류 ' + r.status); x.auth = j && j.code === '28000'; throw x; }
+    return j;
+  }
+  // 처음 열었을 때: 안드로이드는 앱 설치, 아이폰은 홈 화면에 추가부터 안내 (한 번)
+  function first() {
+    if (!APP && !STAND && !cfg.inst && (AND || IOS)) {
+      $('inst').innerHTML = AND ? '<div class="big"><h1>앱을 설치해 주세요</h1><p>화면을 꺼도 위치가 끊기지 않아요</p></div><a class="btn" href="weroad-lunch.apk">앱 설치</a><p class="sub" style="margin-top:16px">받은 파일을 열고 [설치]를 누르면 돼요. 경고가 나오면 [이 출처 허용]을 눌러 주세요. 설치한 뒤에는 휴대폰에 생긴 <b>위로드 런치</b>를 열어 주세요.</p>'
+        : '<h1>홈 화면에 추가해 주세요</h1><p class="sub">한 번만 하면 앱처럼 쓸 수 있어요. 사파리에서 열어 주세요.</p><ol class="s"><li>화면 아래 <b>공유 버튼</b> 누르기 <span aria-hidden="true">(네모에 위쪽 화살표)</span></li><li><b>홈 화면에 추가</b> 누르기</li><li>홈 화면에 생긴 <b>위로드 런치</b> 열기</li></ol>';
+      $('inst').innerHTML += '<div class="ft"><button class="lnk" data-a="skip">설치하지 않고 쓰기</button></div>'; return show('inst');
+    }
+    show('login'); $('p').value = cfg.ph || '';
+  }
+  const me = (o) => ({ p_name: cfg.n, p_token: cfg.tok, ...o });
+  const native = (k, ...a) => { try { if (APP && APP[k]) return APP[k](...a); } catch (e) { /* noop */ } };
+  function logout(msg) { if (msg) { native('stop'); webStop(); } else locOff(); cfg = { n: cfg.n, ph: cfg.ph, inst: cfg.inst, ios: cfg.ios }; save(); M.j = null; M.foc = ''; show('login'); $('p').value = cfg.ph || ''; $('l-e').hidden = !msg; $('l-e').textContent = msg || ''; }
+  function fail(e) { if (e.auth) return logout('다른 폰에서 로그인했거나 로그인이 풀렸어요. 다시 로그인해 주세요.'); $('m-e').hidden = false; $('m-e').textContent = e.message; }
+  function show(v) { for (const x of ['inst', 'login', 'agree', 'ios', 'main']) $('v-' + x).hidden = x !== v; $('lo').hidden = v === 'login' || v === 'inst'; window.scrollTo(0, 0); }
+
+  $('f').onsubmit = async (ev) => {
+    ev.preventDefault(); $('l-b').disabled = true; $('l-e').hidden = true;
+    try { const r = await rpc('lunch_login', { p_phone: $('p').value, p_os: IOS ? 'ios' : AND ? 'and' : '' }); if (!r) throw new Error('등록되지 않은 번호예요. 번호를 확인하거나 런치팀에 문의해 주세요.');
+      cfg = { n: r.name, tok: r.token, ph: $('p').value, inst: cfg.inst, ios: cfg.ios && cfg.n === r.name }; save(); native('setAuth', cfg.n, cfg.tok); await load(true); }
+    catch (e) { $('l-e').hidden = false; $('l-e').textContent = e.message; }
+    $('l-b').disabled = false;
+  };
+  $('lo').onclick = async () => { const on = running(); if (!(await ask(on ? '운행 중이에요. 로그아웃하면 운행이 종료됩니다. 로그아웃할까요?' : '정말 로그아웃을 하시겠어요?', '로그아웃'))) return; if (on) { try { await rpc('lunch_punch', me({ p_kind: 'out' })); } catch (e) { if (!e.auth) return fail(e); } } logout(); };
+
+  // 동의
+  const setAgree = (ok) => async () => { try { await rpc('lunch_consent', me({ p_ver: AGREE, p_ok: ok })); if (!ok) { locOff(); } else native('prepare'); await load(true); if (ok && running()) track(); } catch (e) { alert(e.message); if (e.auth) logout(); } };   // prepare = 안드로이드 위치 권한을 미리 물음
+  $('a-y').onclick = setAgree(true); $('a-n').onclick = setAgree(false);
+  $('i-ok').onclick = () => { cfg.ios = true; save(); load(true); }; $('i-no').onclick = () => { cfg.ios = 'later'; save(); load(true); };
+  const agreed = () => !!(M.j && M.j.consent && M.j.consent.ok && M.j.consent.ver === AGREE), asked = () => !!(M.j && M.j.consent && M.j.consent.ver === AGREE);
+  const running = () => !!(M.j && M.j.run && !M.j.run.end);
+
+  // 불러오기 — 마지막으로 받은 일정은 폰에 남겨 두어 지하에서도 보임
+  async function load(first) {
+    const d = kst(M.off);
+    try { const j = await rpc('lunch_my_day', me({ p_d: d })); if (d !== kst(M.off)) return; M.j = j; M.at = Date.now(); if (!M.off) { cfg.j = j; save(); } $('m-e').hidden = true; }
+    catch (e) { if (e.auth) return logout('로그인이 풀렸어요. 다시 로그인해 주세요.'); if (!M.j && cfg.j && cfg.j.d === d) M.j = cfg.j; if (!M.j && first) { show('main'); $('go').textContent = '다시 시도'; } fail(e); }
+    if (first && M.j) { $('i-cfg').href = `${TC}config?url=${encodeURIComponent(FN)}&id=${M.j.key}&accuracy=high&distance=100&heartbeat=300&buffer=true&stop_detection=true`; show(!asked() ? 'agree' : IOS && agreed() && !cfg.ios ? 'ios' : 'main'); if (running() && agreed()) track(); }
+    draw(); sign();
+  }
+  async function sign() {
+    const ids = ((M.j && M.j.stops) || []).flatMap((s) => s.ph.map((p) => p.id)).filter((i) => !M.urls[i]); if (!ids.length) return;
+    try { const r = await fetch(FN, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'sign', ids, name: cfg.n, token: cfg.tok }) }); const j = await r.json(); if (j.ok) { Object.assign(M.urls, j.urls); draw(); } } catch (e) { /* 사진 미리보기 없이 */ }
+  }
+
+  // 화면
+  const pend = (s) => M.q.filter((x) => x.d === M.j.d && x.k === s.k && x.n === cfg.n), isDone = (s) => s.ph.length + pend(s).length > 0;
+  // 화면마다 큰 버튼은 하나: 운행 시작 → 사진 찍기(지금 갈 곳) → 운행 종료
+  function draw() {
+    if (!M.j) return; const on = running(), ended = !!(M.j.run && M.j.run.end), st = M.j.stops, lv = st.filter((s) => !s.gone || isDone(s)), dn = lv.filter(isDone).length, today = !M.off;
+    if (!st.some((s) => s.k === M.foc)) M.foc = '';
+    const nx = st.find((s) => !s.gone && !isDone(s)), cur = on && today ? st.find((s) => s.k === M.foc) || nx : null, go = $('go'), row = (s) => `<button class="row ${s.kind}${isDone(s) ? ' d' : ''}" data-f="${esc(s.k)}"${on && today ? '' : ' disabled'}><span class="kd">${KD[s.kind]}</span><time>${esc(s.tm || '')}</time><span class="n">${esc(s.co)}</span>${isDone(s) ? '<span class="ck">✓</span>' : ''}</button>`;
+    let h = ''; const rest = st.filter((s) => !isDone(s) && !s.gone && s !== cur), done = st.filter((s) => isDone(s) && s !== cur);
+    if (on && today) {
+      const l = locState(); h += `<div class="strip"><i class="dot ${l.ok ? 'on' : 'w'}"></i><span>${esc(l.t)}</span>${l.fix ? `<a class="g" ${l.fix}>위치 켜기</a>` : ''}${nx ? '<button class="g" data-a="end">운행 종료</button>' : ''}</div><div class="pg" role="img" aria-label="${lv.length}곳 중 ${dn}곳 완료"><i style="width:${lv.length ? dn / lv.length * 100 : 0}%"></i></div>`;
+      h += cur ? card(cur) : `<div class="big"><h1>${lv.length ? '모두 끝났어요' : '오늘 일정이 아직 없어요'}</h1><p>${lv.length ? '아래 [운행 종료]를 눌러 주세요' : '일정이 올라오면 여기에 보여요'}</p></div>`;
+    } else {
+      const it = M.app.running ? '' : ended && today && IOS && cfg.ios === true ? `<p><a style="color:#A9C1FF" href="${TC}action/stop">위치 앱이 아직 켜져 있으면 끄기</a></p>` : '';
+      h += `<div class="big"><h1>${!today ? '내일' : ended ? '수고하셨어요' : `${esc(cfg.n)} 기사님`}</h1><p>${ended && today ? `${hm(M.j.run.start)} ~ ${hm(M.j.run.end)} · ${dn}곳 완료` : lv.length ? `${today ? '오늘 ' : ''}<b>${lv.length}곳</b> · 첫 일정 ${esc(lv[0].tm || '')}` : `${today ? '오늘' : '내일'} 일정이 아직 없어요`}</p>${it}</div>`;
+    }
+    if (rest.length) h += `<h2>${cur ? `남은 곳 ${rest.length}` : `${rest.length}곳`}</h2>${rest.map(row).join('')}`;
+    if (done.length) h += `<details style="margin-top:18px"${M.op ? ' open' : ''} id="dn"><summary style="font-size:16px;color:var(--sub);font-weight:700;padding:8px 0">완료 ${done.length}곳</summary>${done.map(row).join('')}</details>`;
+    const sc = window.scrollY; $('body').innerHTML = h; window.scrollTo(0, sc); if ($('dn')) $('dn').ontoggle = () => { M.op = $('dn').open; };
+    $('ft').innerHTML = `${on && today ? '' : `<button class="lnk" data-d="${today ? 1 : 0}">${today ? '내일 일정 보기' : '오늘 일정 보기'}</button>`}${ended && today ? '<button class="lnk" data-a="again">다시 운행 시작</button>' : ''}<button class="lnk" data-a="agree">위치정보 동의 관리</button>${IOS && agreed() ? '<button class="lnk" data-a="ios">위치 설정</button>' : ''}`;
+    const full = cur && cur.ph.length + pend(cur).length >= 5; M.act = !today ? 'today' : cur ? (full ? 'next' : 'cam') : on ? 'end' : ended ? '' : 'start'; M.cur = cur ? cur.k : '';
+    go.hidden = !M.act; go.className = 'btn' + (cur ? ` c ${cur.kind}` : ''); go.textContent = { today: '오늘 일정으로', cam: cur && (isDone(cur) ? '사진 더 찍기' : KD[cur.kind] + ' 사진 찍기'), next: '다음 곳으로', end: '운행 종료', start: '운행 시작' }[M.act] || '';
+  }
+  function card(s) {
+    const q = pend(s), d = isDone(s);
+    return `<article class="now ${s.kind}"><div class="h"><span class="kd">${KD[s.kind]}</span><span class="t">${esc(s.tm || '')}</span>${d ? '<span>✓ 완료</span>' : ''}</div><div class="co">${esc(s.co)}</div><div class="ad">${esc(s.addr)}</div>
+      ${s.items.some((i) => i.q) ? `<ul class="it">${s.items.map((i) => `<li><span>${esc(i.t)}</span><b>${esc(i.q)}</b></li>`).join('')}</ul>` : ''}
+      ${d ? `<div class="ph">${s.ph.map((p) => `<button data-ph="${p.id}" aria-label="사진 크게 보기">${M.urls[p.id] ? `<img src="${esc(M.urls[p.id])}" alt="">` : '사진'}</button>`).join('')}${q.map((x) => `<button class="q" disabled><img src="${x.url}" alt=""></button>`).join('')}</div>` : ''}
+      <div class="sm">${s.addr ? `<a href="https://map.kakao.com/link/search/${encodeURIComponent(s.addr.replace(/,.*/, ''))}" target="_blank" rel="noopener">지도</a>` : ''}${d ? '<button data-a="next">다음 곳으로</button>' : `<button data-alb="${esc(s.k)}">앨범</button>`}</div></article>`;
+  }
+  const toast = (t) => { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 2200); };
+
+  // 위치 전송: 안드로이드 = 위로드 런치 앱 / 아이폰 = Traccar 앱을 링크로 켜고 끔 / 그 밖 = 이 화면이 켜져 있는 동안만
+  const useTC = () => IOS && cfg.ios === true;
+  function locState() {
+    if (!agreed()) return { ok: true, t: '사진만 올리는 중' };
+    const last = Math.max(M.j.last ? Date.parse(M.j.last) : 0, M.web.at, (M.app && M.app.lastOkAt) || 0), m = Math.floor((Date.now() - last) / 60000), st = Date.parse(M.j.run.start), wait = Date.now() - st < 180000;
+    if (last >= st - 60000 && m < 12) return { ok: true, t: '위치 보내는 중' };
+    if (APP) return M.app.fine === false ? { t: '위치 권한이 꺼져 있어요', fix: 'href="#" data-l="perm"' } : { ok: !!M.app.running && wait, t: M.app.running ? '위치 찾는 중' : '위치가 꺼져 있어요', fix: M.app.running ? '' : 'href="#" data-l="on"' };
+    if (useTC()) return { ok: false, t: wait ? '위치 켜는 중' : '위치가 안 오고 있어요', fix: `href="${TC}action/start"` };
+    return { ok: false, t: M.web.err || (last >= st ? '위치가 끊겼어요' : '위치 찾는 중') };
+  }
+  function track() { if (!agreed()) return; if (APP) { native('setAuth', cfg.n, cfg.tok); native('start'); setTimeout(appSt, 2500); } else if (!useTC()) webStart(); }
+  function locOff() { native('stop'); webStop(); if (useTC() && running()) location.href = TC + 'action/stop'; }
+  const appSt = () => { if (!APP) return; try { M.app = JSON.parse(APP.status() || '{}'); } catch (e) { /* noop */ } if (M.j) draw(); };
+  window.onWeRoadApp = (s) => { M.app = s || {}; if (M.j) draw(); };
+  let watch = null, wake = null, buf = [], lastP = null;
+  async function wakeOn() { try { if (!wake && 'wakeLock' in navigator && !document.hidden) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) { /* 미지원 */ } }
+  function webStart() {
+    if (watch != null || !navigator.geolocation) return; wakeOn();
+    watch = navigator.geolocation.watchPosition((p) => {
+      const c = p.coords, now = Date.now(); M.web.err = ''; if (c.accuracy > 150 || (lastP && now - lastP < 30000)) return; lastP = now;
+      buf.push({ t: new Date(p.timestamp).toISOString(), lat: +c.latitude.toFixed(6), lng: +c.longitude.toFixed(6), acc: Math.round(c.accuracy), spd: c.speed == null ? null : Math.round(c.speed * 3.6) }); if (buf.length > 1000) buf.shift(); webSend();
+    }, (e) => { M.web.err = e.code === 1 ? '위치 권한이 꺼져 있어요. 폰 설정에서 켜 주세요' : '위치를 찾는 중이에요'; draw(); }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
+  }
+  function webStop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; lastP = null; buf = []; try { if (wake) wake.release(); } catch (e) { /* noop */ } }
+  let sending = false;
+  async function webSend() { if (sending || !buf.length || !cfg.tok) return; sending = true; const r = buf.slice(0, 300); try { const n = await rpc('lunch_push', me({ p_rows: r })); buf.splice(0, r.length); if (n === -1) webStop(); else M.web.at = Date.now(); draw(); } catch (e) { if (e.auth) logout('로그인이 풀렸어요. 다시 로그인해 주세요.'); } sending = false; }
+
+  async function punch(kind) {
+    $('go').disabled = true;
+    try { const out = kind === 'out'; if (out && !APP) await webSend(); M.j.run = await rpc('lunch_punch', me({ p_kind: kind })); if (out) { native('stop'); webStop(); } M.foc = ''; $('m-e').hidden = true; window.scrollTo(0, 0); if (!out) track(); draw(); if (agreed() && useTC()) location.href = TC + (out ? 'action/stop' : 'action/start');   // 위치 앱이 잠깐 열림 → 왼쪽 위 [위로드 런치]로 돌아옴
+      if (M.off) { M.off = 0; await load(); } } catch (e) { fail(e); }
+    $('go').disabled = false;
+  }
+  async function endRun() { const n = M.j.stops.filter((s) => !s.gone && !isDone(s)).length; if (n && !(await ask(`사진이 없는 곳이 ${n}곳 있어요. 그래도 운행을 종료할까요?`, '운행 종료'))) return; punch('out'); }
+  const nextStop = () => { M.foc = ''; draw(); window.scrollTo(0, 0); };
+  $('go').onclick = () => { if (!M.j) return load(true); switch (M.act) { case 'today': M.off = 0; return load(); case 'cam': return pickFile('f-cam', M.cur); case 'next': return nextStop(); case 'end': return endRun(); case 'start': return punch('in'); } };
+  const ask = (t, y) => new Promise((ok) => { const d = $('dlg'); d.innerHTML = `<div class="sum"><p>${esc(t)}</p><div class="ac"><button data-v="">취소</button><button class="p" style="background:var(--go)" data-v="1">${esc(y)}</button></div></div>`; d.onclose = () => { d.onclose = null; ok(d.returnValue === '1'); }; d.returnValue = ''; d.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => d.close(b.dataset.v); }); d.showModal(); });
+
+  // 사진: 줄여서 폰에 먼저 저장 → 전송. 지하에서 실패해도 남아 있다가 다시 보냄
+  const db = () => new Promise((ok, no) => { const r = indexedDB.open('wr-lunch', 1); r.onupgradeneeded = () => r.result.createObjectStore('q', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const idb = async (m, f) => { const d = await db(); try { return await new Promise((ok, no) => { const t = d.transaction('q', m), r = f(t.objectStore('q')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); }); } finally { d.close(); } };
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));   // 옛 폰 대비
+  async function shrink(f) {
+    let im; try { im = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch (e) { im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('사진을 읽지 못했어요. 다시 찍어 주세요.')); i.src = URL.createObjectURL(f); }); }
+    const s = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('사진을 줄이지 못했어요'))), 'image/jpeg', .75));
+  }
+  let pk = null;
+  const pickFile = (id, k) => { pk = { k, d: M.j.d }; $(id).value = ''; $(id).click(); };
+  async function picked(e) {
+    const fs = [...e.target.files], { k, d } = pk || {}, st = M.j && M.j.d === d && M.j.stops.find((s) => s.k === k); e.target.value = ''; let ok = 0; if (!st) return;
+    for (const f of fs.slice(0, Math.max(0, 5 - st.ph.length - pend(st).length))) { try { const b = await shrink(f), x = { id: uid(), n: cfg.n, d, k, b: await b.arrayBuffer() }; try { await idb('readwrite', (s) => s.put(x)); } catch (er) { /* 저장 공간 없음 → 바로 전송만 */ } M.q.push({ ...x, url: URL.createObjectURL(b) }); ok++; } catch (er) { fail(er); } }
+    if (ok) { toast(`✓ ${st.co} ${KD[st.kind]} 완료`); M.foc = ''; draw(); window.scrollTo(0, 0); }   // 찍으면 바로 다음 곳으로
+    flush();
+  }
+  $('f-cam').onchange = picked; $('f-alb').onchange = picked;
+  let flushing = false;
+  async function flush() {
+    if (flushing || !cfg.tok) return; flushing = true; let did = false;
+    try { for (const x of M.q.filter((y) => y.n === cfg.n)) {
+      const fd = new FormData(); fd.append('name', cfg.n); fd.append('token', cfg.tok); fd.append('d', x.d); fd.append('k', x.k); fd.append('id', x.id);   // 같은 사진을 두 번 보내도 한 장만 남음
+      fd.append('file', new File([x.b], 'p.jpg', { type: 'image/jpeg' }));
+      let r, j; try { r = await fetch(FN, { method: 'POST', headers: { apikey: KEY }, body: fd }); j = await r.json(); } catch (e) { $('m-e').hidden = false; $('m-e').textContent = '인터넷이 약해서 사진을 아직 못 보냈어요. 연결되면 자동으로 보내요.'; break; }
+      if (!r.ok) { if (r.status === 401) { logout('로그인이 풀렸어요. 다시 로그인하면 남은 사진을 이어서 보내요.'); break; } fail(new Error(`사진을 못 보냈어요: ${j.error || r.status}`)); if (r.status >= 500 || r.status === 429) break; }
+      else { $('m-e').hidden = true; const s = M.j && M.j.d === x.d && M.j.stops.find((y) => y.k === x.k); if (s) s.ph.push({ id: j.id, at: new Date().toISOString() }); M.urls[j.id] = x.url; }
+      did = true; M.q = M.q.filter((y) => y.id !== x.id); try { await idb('readwrite', (s) => s.delete(x.id)); } catch (e) { /* noop */ } draw();
+    } } finally { flushing = false; }
+    if (did && !M.off && M.j) { cfg.j = M.j; save(); }
+  }
+  document.addEventListener('click', async (e) => {
+    const l = e.target.closest('[data-l]'); if (l) { e.preventDefault(); return l.dataset.l === 'perm' ? native('openSettings') : track(); }
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.f) { M.foc = t.dataset.f; draw(); sign(); window.scrollTo(0, 0); return; }
+    if (t.dataset.alb) return pickFile('f-alb', t.dataset.alb);
+    if (t.dataset.d) { M.off = +t.dataset.d; return load(); }
+    if (t.dataset.a) return ({ end: endRun, again: () => punch('in'), next: nextStop, agree: () => show('agree'), ios: () => show('ios'), skip: () => { cfg.inst = 1; save(); first(); } })[t.dataset.a]();
+    if (t.dataset.ph) { const id = t.dataset.ph, d = $('dlg'); d.onclose = null; d.innerHTML = `${M.urls[id] ? `<img src="${esc(M.urls[id])}" alt="올린 사진">` : ''}<div class="dl"><button class="btn g" id="d-x">지우기</button><button class="btn" id="d-c">닫기</button></div>`; d.showModal(); $('d-c').onclick = () => d.close();
+      $('d-x').onclick = async () => { $('d-x').disabled = true; try { const r = await fetch(FN, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'del', id, name: cfg.n, token: cfg.tok }) }), j = await r.json(); if (!j.ok) throw new Error(j.error || '지우지 못했어요'); d.close(); await load(); } catch (x) { d.close(); fail(x); } }; }
+  });
+
+  // 새 버전이면 새로 고침 (사진을 보내는 중이 아닐 때)
+  setInterval(async () => { if (document.hidden || M.q.length || $('dlg').open) return; try { const m = (await (await fetch('app.html?v=' + Date.now(), { cache: 'no-store' })).text()).match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) location.reload(); } catch (e) { /* noop */ } }, 600000);
+  setInterval(() => { if (!document.hidden && cfg.tok && !$('v-main').hidden) { if (kst(M.off) !== (M.j || {}).d || Date.now() - (M.at || 0) > 55000) load(); flush(); webSend(); appSt(); } }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && cfg.tok) { if (watch != null) wakeOn(); load(); flush(); appSt(); } });
+  window.addEventListener('online', () => { flush(); webSend(); });
+  (async () => {
+    try { M.q = ((await idb('readonly', (s) => s.getAll())) || []).map((x) => ({ ...x, url: URL.createObjectURL(new Blob([x.b], { type: 'image/jpeg' })) })); } catch (e) { M.q = []; }
+    if (cfg.tok) { native('setAuth', cfg.n, cfg.tok); appSt(); await load(true); flush(); } else first();
+  })();
+})();
+</script>
+</body>
+</html>
