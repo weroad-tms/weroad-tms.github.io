@@ -22,7 +22,7 @@
   button:focus-visible,a:focus-visible,label:focus-within,input:focus-visible{outline:3px solid #7AA2FF;outline-offset:2px}
   .top{display:flex;align-items:center;gap:10px;margin-bottom:16px}
   .top img{width:34px;height:34px;border-radius:10px;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
-  .top b{font-size:18px}.dev{font-size:12px;font-weight:800;background:#F5B84B;color:#221700;border-radius:6px;padding:1px 6px}
+  .top b{font-size:18px}
   .top button{margin-left:auto;border:0;background:rgba(255,255,255,.12);border-radius:12px;padding:9px 13px;font-size:15px;font-weight:700}
   .btn{display:block;width:100%;border:0;border-radius:16px;padding:17px;font-size:19px;font-weight:800;background:var(--go);color:#062114;text-align:center;text-decoration:none}
   .btn.g{background:#2B3036;color:var(--tx)}.btn:disabled{opacity:.55}
@@ -41,7 +41,8 @@
   .now{background:var(--card);border-radius:20px;border:2px solid var(--c);padding:20px;margin-bottom:20px}
   .now .h{display:flex;align-items:center;gap:10px;font-size:18px;font-variant-numeric:tabular-nums}.now .h span:last-child:not(.kd):not(.t){margin-left:auto;color:var(--go);font-weight:700;font-size:16px}
   .now .co{font-size:27px;font-weight:800;line-height:1.3;margin:12px 0 4px}.now .ad{color:var(--sub);font-size:18px}
-  .it{margin:14px 0 0;padding:0;font-size:18px;list-style:none}.it li{display:flex;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding:9px 0}.it b{white-space:nowrap}
+  .it{margin:14px 0 0;padding:0;font-size:18px;list-style:none}.it li{display:flex;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding:9px 0}.it b{white-space:nowrap}.it li.tt{border-top:2px solid var(--c);font-weight:800;font-size:20px}.it li.tt b{color:var(--c)}
+  .nvp{display:grid;gap:10px;margin-top:16px}.nvp a,.nvp button{display:block;width:100%;border:0;border-radius:14px;padding:17px;font-size:19px;font-weight:800;background:#2B3036;color:var(--tx);text-align:center;text-decoration:none}.nvp .on{box-shadow:inset 0 0 0 2px var(--go)}.nvp .x{background:none;font-weight:600;font-size:17px;color:var(--sub);padding:10px}
   .sm{display:flex;gap:8px;margin-top:12px}.sm>*{flex:1;border:0;background:#2B3036;border-radius:14px;padding:13px 8px;font-size:17px;font-weight:700;color:var(--tx);text-decoration:none;text-align:center}
   .ph{display:flex;gap:8px;overflow-x:auto;margin-top:14px}
   .ph button{position:relative;flex:none;width:92px;height:92px;border:0;padding:0;border-radius:12px;overflow:hidden;background:#2B3036;color:var(--sub);font-size:14px}
@@ -63,7 +64,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><img src="../icon.svg?v=6" alt=""><b>위로드 런치</b><span class="dev">DEV</span><button id="lo" hidden>로그아웃</button></div>
+  <div class="top"><img src="../icon.svg?v=6" alt=""><b>위로드 런치</b><button id="lo" hidden>로그아웃</button></div>
   <section id="v-inst" hidden><div id="inst"></div></section>
   <section id="v-login" hidden>
     <h1>휴대폰번호로 시작하기</h1><p class="sub">런치팀에 등록된 번호를 넣어 주세요.</p>
@@ -102,7 +103,7 @@
 <script>
 (function () {
   'use strict';
-  const BUILD = 'L20261229-2';
+  const BUILD = 'L20261230-1';
   const SERVER = 'https://ridvdsluzfjxonqlavgm.supabase.co', KEY = 'sb_publishable_iP4DgQBqKFE_u7V929BCjw_CO4dxjWS', FN = SERVER + '/functions/v1/lunch';
   const LS = 'wr-lunch', AGREE = 'L2026-12-29', $ = (i) => document.getElementById(i), APP = (/WeRoadLunch/.test(navigator.userAgent) && window.WeRoadApp) || null;   // 스낵·편의점 기사앱 안에서 열리면 쓰지 않음 (서버가 다름)
   const IOS = /iPhone|iPad/i.test(navigator.userAgent), AND = /Android/i.test(navigator.userAgent);
@@ -132,14 +133,14 @@
   }
   const me = (o) => ({ p_name: cfg.n, p_token: cfg.tok, ...o });
   const native = (k, ...a) => { try { if (APP && APP[k]) return APP[k](...a); } catch (e) { /* noop */ } };
-  function logout(msg) { if (msg) { native('stop'); webStop(); } else locOff(); cfg = { n: cfg.n, ph: cfg.ph, inst: cfg.inst, ios: cfg.ios }; save(); M.j = null; M.foc = ''; show('login'); $('p').value = cfg.ph || ''; $('l-e').hidden = !msg; $('l-e').textContent = msg || ''; }
+  function logout(msg) { if (msg) { native('stop'); webStop(); } else locOff(); cfg = { n: cfg.n, ph: cfg.ph, inst: cfg.inst, ios: cfg.ios, nav: cfg.nav }; save(); M.j = null; M.foc = ''; show('login'); $('p').value = cfg.ph || ''; $('l-e').hidden = !msg; $('l-e').textContent = msg || ''; }
   function fail(e) { if (e.auth) return logout('다른 폰에서 로그인했거나 로그인이 풀렸어요. 다시 로그인해 주세요.'); $('m-e').hidden = false; $('m-e').textContent = e.message; }
   function show(v) { for (const x of ['inst', 'login', 'agree', 'ios', 'main']) $('v-' + x).hidden = x !== v; $('lo').hidden = v === 'login' || v === 'inst'; window.scrollTo(0, 0); }
 
   $('f').onsubmit = async (ev) => {
     ev.preventDefault(); $('l-b').disabled = true; $('l-e').hidden = true;
     try { const r = await rpc('lunch_login', { p_phone: $('p').value, p_os: IOS ? 'ios' : AND ? 'and' : '' }); if (!r) throw new Error('등록되지 않은 번호예요. 번호를 확인하거나 런치팀에 문의해 주세요.');
-      cfg = { n: r.name, tok: r.token, ph: $('p').value, inst: cfg.inst, ios: cfg.ios && cfg.n === r.name }; save(); native('setAuth', cfg.n, cfg.tok); await load(true); }
+      cfg = { n: r.name, tok: r.token, ph: $('p').value, inst: cfg.inst, nav: cfg.nav, ios: cfg.ios && cfg.n === r.name }; save(); native('setAuth', cfg.n, cfg.tok); await load(true); }
     catch (e) { $('l-e').hidden = false; $('l-e').textContent = e.message; }
     $('l-b').disabled = false;
   };
@@ -178,21 +179,53 @@
       h += cur ? card(cur) : `<div class="big"><h1>${lv.length ? '모두 끝났어요' : '오늘 일정이 아직 없어요'}</h1><p>${lv.length ? '아래 [운행 종료]를 눌러 주세요' : '일정이 올라오면 여기에 보여요'}</p></div>`;
     } else {
       const it = M.app.running ? '' : ended && today && IOS && cfg.ios === true ? `<p><a style="color:#A9C1FF" href="${TC}action/stop">위치 앱이 아직 켜져 있으면 끄기</a></p>` : '';
-      h += `<div class="big"><h1>${!today ? '내일' : ended ? '수고하셨어요' : `${esc(cfg.n)} 기사님`}</h1><p>${ended && today ? `${hm(M.j.run.start)} ~ ${hm(M.j.run.end)} · ${dn}곳 완료` : lv.length ? `${today ? '오늘 ' : ''}<b>${lv.length}곳</b> · 첫 일정 ${esc(lv[0].tm || '')}` : `${today ? '오늘' : '내일'} 일정이 아직 없어요`}</p>${it}</div>`;
+      h += `<div class="big"><h1>${!today ? '내일' : ended ? '수고하셨어요' : `${esc(cfg.n)} 기사님`}</h1><p>${ended && today ? `${hm(M.j.run.start)} ~ ${hm(M.j.run.end)} · ${dn}곳 완료` : lv.length ? `${today ? '오늘 ' : ''}<b>${lv.length}곳</b> · 첫 일정 ${esc(lv[0].tm || '')}${bagAll(st) ? `<br>가방 모두 <b>${esc(bagAll(st))}</b>` : ''}` : `${today ? '오늘' : '내일'} 일정이 아직 없어요`}</p>${it}</div>`;
     }
     if (rest.length) h += `<h2>${cur ? `남은 곳 ${rest.length}` : `${rest.length}곳`}</h2>${rest.map(row).join('')}`;
     if (done.length) h += `<details style="margin-top:18px"${M.op ? ' open' : ''} id="dn"><summary style="font-size:16px;color:var(--sub);font-weight:700;padding:8px 0">완료 ${done.length}곳</summary>${done.map(row).join('')}</details>`;
     const sc = window.scrollY; $('body').innerHTML = h; window.scrollTo(0, sc); if ($('dn')) $('dn').ontoggle = () => { M.op = $('dn').open; };
-    $('ft').innerHTML = `${on && today ? '' : `<button class="lnk" data-d="${today ? 1 : 0}">${today ? '내일 일정 보기' : '오늘 일정 보기'}</button>`}${ended && today ? '<button class="lnk" data-a="again">다시 운행 시작</button>' : ''}<button class="lnk" data-a="agree">위치정보 동의 관리</button>${IOS && agreed() ? '<button class="lnk" data-a="ios">위치 설정</button>' : ''}`;
+    $('ft').innerHTML = `${on && today ? '' : `<button class="lnk" data-d="${today ? 1 : 0}">${today ? '내일 일정 보기' : '오늘 일정 보기'}</button>`}${ended && today ? '<button class="lnk" data-a="again">다시 운행 시작</button>' : ''}<button class="lnk" data-a="agree">위치정보 동의 관리</button>${NAVS[cfg.nav] ? '<button class="lnk" data-a="nav">내비 앱 바꾸기</button>' : ''}${IOS && agreed() ? '<button class="lnk" data-a="ios">위치 설정</button>' : ''}`;
     const full = cur && cur.ph.length + pend(cur).length >= 5; M.act = !today ? 'today' : cur ? (full ? 'next' : 'cam') : on ? 'end' : ended ? '' : 'start'; M.cur = cur ? cur.k : '';
     go.hidden = !M.act; go.className = 'btn' + (cur ? ` c ${cur.kind}` : ''); go.textContent = { today: '오늘 일정으로', cam: cur && (isDone(cur) ? '사진 더 찍기' : KD[cur.kind] + ' 사진 찍기'), next: '다음 곳으로', end: '운행 종료', start: '운행 시작' }[M.act] || '';
   }
+  // 가방 합계: 숫자는 더하고('2, 1' = 3), '빈가방' 같은 글자는 그대로 붙임. 수량이 빈 줄이 있으면 틀린 합계가 되므로 보여주지 않음
+  function bags(L) {
+    let n = 0, num = false; const w = {}; for (const i of L) { const a = String(i.q || '').split(/[,+/]/).map((x) => x.trim()).filter(Boolean); if (!a.length) return ''; for (const x of a) { const m = x.match(/^(\d{1,3})\s*개?$/); if (m) { n += +m[1]; num = true; } else w[x] = (w[x] || 0) + 1; } }
+    return num ? [`${n}개`, ...Object.entries(w).map(([k, c]) => k + (c > 1 ? ` ${c}` : ''))].join(' + ') : '';
+  }
+  const bagAll = (st) => bags(st.filter((s) => s.kind === 'load' && !s.gone).flatMap((s) => s.items));
+  // 길 안내: 내비 앱은 폰마다 한 번 고르면 기억. 주소 형식은 스낵·편의점 기사앱(driver/app.html nvUrls)과 같음
+  const NAVS = { tmap: ['티맵', 'tmap', 'com.skt.tmap.ku'], kakao: ['카카오맵', 'kakaomap', 'net.daum.android.map'], naver: ['네이버지도', 'nmap', 'com.nhn.android.nmap'] };
+  function navUrl(k, s) {
+    const e = encodeURIComponent, has = s.lat > 33 && s.lat < 39.5 && s.lng > 124 && s.lng < 132, AN = 'weroad-tms.github.io', h = s.addr.replace(/,.*/, '').replace(/\([^)]*\)?/g, ' ').replace(/\s+/g, ' ').trim();
+    const m = h.match(/^.*?[가-힣A-Za-z0-9]+(?:로|길)\s?(?:\d+번?[가-힣]?길\s?)?\d+(?:-\d+)?/) || h.match(/^.*?[가-힣]+\d*(?:동|가|리)\s?\d+(?:-\d+)?/), a = m ? m[0] : h;   // 좌표가 없으면 층·호를 뗀 주소로 검색
+    const web = has ? `https://map.kakao.com/link/to/${e(s.co.replace(/,/g, ' '))},${s.lat},${s.lng}` : `https://map.kakao.com/link/search/${e(a)}`; if (k === 'web' || !NAVS[k]) return web;
+    const path = k === 'kakao' ? (has ? `route?ep=${s.lat},${s.lng}&by=CAR` : `search?q=${e(a)}`) : k === 'tmap' ? (has ? `route?rGoName=${e(s.co)}&rGoX=${s.lng}&rGoY=${s.lat}` : `search?name=${e(a)}`) : (has ? `navigation?dlat=${s.lat}&dlng=${s.lng}&dname=${e(s.co)}&appname=${AN}` : `search?query=${e(a)}&appname=${AN}`);
+    return AND && !APP ? `intent://${path}#Intent;scheme=${NAVS[k][1]};package=${NAVS[k][2]};S.browser_fallback_url=${e(web)};end` : `${NAVS[k][1]}://${path}`;   // 크롬 = 앱이 없으면 웹 지도로
+  }
+  const cs = (k) => ((M.j && M.j.stops) || []).find((s) => s.k === k);
+  function navPick(s) {   // s 가 있으면 고르는 즉시 길 안내까지
+    const d = $('dlg'); d.onclose = null; d.innerHTML = `<div class="sum"><b style="font-size:21px">어떤 내비로 안내할까요?</b><p class="sub" style="margin:6px 0 0">한 번 고르면 다음부터 바로 열려요.</p><div class="nvp">${Object.entries(NAVS).map(([k, v]) => (s ? `<a data-nk="${k}" data-ns="${esc(s.k)}" href="${esc(navUrl(k, s))}"${k === cfg.nav ? ' class="on"' : ''}>${v[0]}</a>` : `<button data-nk="${k}"${k === cfg.nav ? ' class="on"' : ''}>${v[0]}</button>`)).join('')}<button class="x" data-nx="1">취소</button></div></div>`; if (!d.open) d.showModal();
+  }
+  let navT = 0;
+  function navWait(s) {   // 2초 뒤에도 이 화면이면 앱이 안 열린 것 → 웹 지도 / 다른 앱
+    clearTimeout(navT); navT = setTimeout(() => { if (document.hidden || $('dlg').open || !cs(s.k)) return; const d = $('dlg'); d.onclose = null; d.dataset.nav = '1';
+      d.innerHTML = `<div class="sum"><b style="font-size:21px">내비가 안 열렸나요?</b><div class="nvp"><a href="${esc(navUrl('web', s))}" target="_blank" rel="noopener" data-nx="1">웹 지도로 보기</a><button data-np="${esc(s.k)}">다른 내비 고르기</button><button class="x" data-nx="1">닫기</button></div></div>`; d.showModal(); }, 2500);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(navT); if ($('dlg').open && $('dlg').dataset.nav) $('dlg').close(); } });   // 내비가 열렸으면 안내창은 닫음
+  $('dlg').addEventListener('close', () => { delete $('dlg').dataset.nav; });
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-nav-go],[data-nk],[data-nx],[data-np]'); if (!t) return; const o = t.dataset;
+    if (o.nk) { cfg.nav = o.nk; save(); $('dlg').close(); if (o.ns && cs(o.ns)) navWait(cs(o.ns)); else toast(`✓ 내비: ${NAVS[o.nk][0]}`); return draw(); }
+    if (o.np) return navPick(cs(o.np)); if (o.nx) return $('dlg').close();
+    const s = cs(o.navGo); if (!s) return; if (!NAVS[cfg.nav]) { e.preventDefault(); return navPick(s); } navWait(s);
+  });
   function card(s) {
-    const q = pend(s), d = isDone(s);
+    const q = pend(s), d = isDone(s), tt = s.items.length > 1 || /[,+/]/.test((s.items[0] || {}).q || '') ? bags(s.items) : '';
     return `<article class="now ${s.kind}"><div class="h"><span class="kd">${KD[s.kind]}</span><span class="t">${esc(s.tm || '')}</span>${d ? '<span>✓ 완료</span>' : ''}</div><div class="co">${esc(s.co)}</div><div class="ad">${esc(s.addr)}</div>
-      ${s.items.some((i) => i.q) ? `<ul class="it">${s.items.map((i) => `<li><span>${esc(i.t)}</span><b>${esc(i.q)}</b></li>`).join('')}</ul>` : ''}
-      ${d ? `<div class="ph">${s.ph.map((p) => `<button data-ph="${p.id}" aria-label="사진 크게 보기">${M.urls[p.id] ? `<img src="${esc(M.urls[p.id])}" alt="">` : '사진'}</button>`).join('')}${q.map((x) => `<button class="q" disabled><img src="${x.url}" alt=""></button>`).join('')}</div>` : ''}
-      <div class="sm">${s.addr ? `<a href="https://map.kakao.com/link/search/${encodeURIComponent(s.addr.replace(/,.*/, ''))}" target="_blank" rel="noopener">지도</a>` : ''}${d ? '<button data-a="next">다음 곳으로</button>' : `<button data-alb="${esc(s.k)}">앨범</button>`}</div></article>`;
+      <div class="sm">${s.addr ? `<a href="${NAVS[cfg.nav] ? esc(navUrl(cfg.nav, s)) : '#'}" data-nav-go="${esc(s.k)}">길 안내</a>` : ''}${d ? '<button data-a="next">다음 곳으로</button>' : `<button data-alb="${esc(s.k)}">앨범</button>`}</div>
+      ${s.items.some((i) => i.q) ? `<ul class="it">${s.items.map((i) => `<li><span>${esc(i.t)}</span><b>${esc(i.q)}</b></li>`).join('')}${tt ? `<li class="tt"><span>합계</span><b>${esc(tt)}</b></li>` : ''}</ul>` : ''}
+      ${d ? `<div class="ph">${s.ph.map((p) => `<button data-ph="${p.id}" aria-label="사진 크게 보기">${M.urls[p.id] ? `<img src="${esc(M.urls[p.id])}" alt="">` : '사진'}</button>`).join('')}${q.map((x) => `<button class="q" disabled><img src="${x.url}" alt=""></button>`).join('')}</div>` : ''}</article>`;
   }
   const toast = (t) => { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 2200); };
 
@@ -271,7 +304,7 @@
     if (t.dataset.f) { M.foc = t.dataset.f; draw(); sign(); window.scrollTo(0, 0); return; }
     if (t.dataset.alb) return pickFile('f-alb', t.dataset.alb);
     if (t.dataset.d) { M.off = +t.dataset.d; return load(); }
-    if (t.dataset.a) return ({ end: endRun, again: () => punch('in'), next: nextStop, agree: () => show('agree'), ios: () => show('ios'), skip: () => { cfg.inst = 1; save(); first(); } })[t.dataset.a]();
+    if (t.dataset.a) return ({ end: endRun, again: () => punch('in'), next: nextStop, agree: () => show('agree'), ios: () => show('ios'), nav: () => navPick(), skip: () => { cfg.inst = 1; save(); first(); } })[t.dataset.a]();
     if (t.dataset.ph) { const id = t.dataset.ph, d = $('dlg'); d.onclose = null; d.innerHTML = `${M.urls[id] ? `<img src="${esc(M.urls[id])}" alt="올린 사진">` : ''}<div class="dl"><button class="btn g" id="d-x">지우기</button><button class="btn" id="d-c">닫기</button></div>`; d.showModal(); $('d-c').onclick = () => d.close();
       $('d-x').onclick = async () => { $('d-x').disabled = true; try { const r = await fetch(FN, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'del', id, name: cfg.n, token: cfg.tok }) }), j = await r.json(); if (!j.ok) throw new Error(j.error || '지우지 못했어요'); d.close(); await load(); } catch (x) { d.close(); fail(x); } }; }
   });
