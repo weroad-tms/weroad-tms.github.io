@@ -103,7 +103,7 @@
 <script>
 (function () {
   'use strict';
-  const BUILD = 'L20261230-1';
+  const BUILD = 'L20261230-2';
   const SERVER = 'https://ridvdsluzfjxonqlavgm.supabase.co', KEY = 'sb_publishable_iP4DgQBqKFE_u7V929BCjw_CO4dxjWS', FN = SERVER + '/functions/v1/lunch';
   const LS = 'wr-lunch', AGREE = 'L2026-12-29', $ = (i) => document.getElementById(i), APP = (/WeRoadLunch/.test(navigator.userAgent) && window.WeRoadApp) || null;   // 스낵·편의점 기사앱 안에서 열리면 쓰지 않음 (서버가 다름)
   const IOS = /iPhone|iPad/i.test(navigator.userAgent), AND = /Android/i.test(navigator.userAgent);
@@ -235,7 +235,7 @@
     if (!agreed()) return { ok: true, t: '사진만 올리는 중' };
     const last = Math.max(M.j.last ? Date.parse(M.j.last) : 0, M.web.at, (M.app && M.app.lastOkAt) || 0), m = Math.floor((Date.now() - last) / 60000), st = Date.parse(M.j.run.start), wait = Date.now() - st < 180000;
     if (last >= st - 60000 && m < 12) return { ok: true, t: '위치 보내는 중' };
-    if (APP) return M.app.fine === false ? { t: '위치 권한이 꺼져 있어요', fix: 'href="#" data-l="perm"' } : { ok: !!M.app.running && wait, t: M.app.running ? '위치 찾는 중' : '위치가 꺼져 있어요', fix: M.app.running ? '' : 'href="#" data-l="on"' };
+    if (APP) return M.app.fine === false ? { t: '위치 권한이 꺼져 있어요', fix: 'href="#" data-l="perm"' } : M.app.running || Date.now() - st < 10000 ? { ok: wait, t: wait ? '위치 켜는 중' : '위치 찾는 중' } : { ok: false, t: '위치가 꺼져 있어요', fix: 'href="#" data-l="on"' };
     if (useTC()) return { ok: false, t: wait ? '위치 켜는 중' : '위치가 안 오고 있어요', fix: `href="${TC}action/start"` };
     return { ok: false, t: M.web.err || (last >= st ? '위치가 끊겼어요' : '위치 찾는 중') };
   }
