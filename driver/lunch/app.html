@@ -47,6 +47,9 @@
   .ph{display:flex;gap:8px;overflow-x:auto;margin-top:14px}
   .ph button{position:relative;flex:none;width:92px;height:92px;border:0;padding:0;border-radius:12px;overflow:hidden;background:#2B3036;color:var(--sub);font-size:14px}
   .ph img{width:100%;height:100%;object-fit:cover;display:block}.ph .q::after{content:"보내는 중";position:absolute;inset:auto 0 0;background:rgba(0,0,0,.7);color:#fff;font-size:13px;padding:2px 0}
+  .it li.ml{display:block;border:0;padding:0}.mn{list-style:none;margin:-4px 0 8px;padding:0 0 0 12px;border-left:3px solid var(--line);font-size:16px;color:var(--sub)}.it .mn li{border:0;padding:2px 0}.it .mn b{color:var(--tx)}
+  .dbar{display:flex;align-items:center;gap:8px;margin-bottom:14px}.dbar button{border:0;background:#2B3036;border-radius:12px;width:52px;height:50px;font-size:20px;font-weight:800}.dbar label{position:relative;flex:1;background:#2B3036;border-radius:12px;height:50px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:18px;font-weight:800}.dbar label small{color:var(--go);font-size:15px}.dbar input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0}.dbar input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}
+  .chg{background:#3A2E12;color:#FFE1A6;border-radius:14px;padding:13px 14px;margin-bottom:14px;font-size:16px;display:flex;align-items:center;gap:10px}.chg span{flex:1}.chg button{border:0;border-radius:11px;background:#F5B84B;color:#241A04;font-weight:800;padding:10px 14px;flex:none}
   h2{font-size:16px;color:var(--sub);margin:0 0 6px;font-weight:700}
   .row{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:14px 2px;text-align:left;font-size:18px}.row time{color:var(--sub);font-variant-numeric:tabular-nums;flex:none;font-size:16px}.row .n{flex:1;min-width:0;font-weight:700}.row .ck{color:var(--go);font-weight:800;font-size:16px;flex:none}.row.d .n{color:var(--sub);font-weight:500}
   .row .kd{font-size:14px;padding:1px 7px}
@@ -91,6 +94,7 @@
   </section>
   <section id="v-main" hidden>
     <div class="err" id="m-e" role="alert" hidden></div>
+    <div class="dbar" id="db"><button data-d="-1" aria-label="전날">◀</button><label><span id="dbl"></span><input type="date" id="dbi" aria-label="날짜 고르기"></label><button data-d="1" aria-label="다음 날">▶</button></div>
     <div id="body"></div>
     <div class="ft" id="ft"></div>
     <div class="bar"><div><button class="btn" id="go"></button></div></div>
@@ -103,7 +107,7 @@
 <script>
 (function () {
   'use strict';
-  const BUILD = 'L20261230-2';
+  const BUILD = 'L20261231-1';
   const SERVER = 'https://ridvdsluzfjxonqlavgm.supabase.co', KEY = 'sb_publishable_iP4DgQBqKFE_u7V929BCjw_CO4dxjWS', FN = SERVER + '/functions/v1/lunch';
   const LS = 'wr-lunch', AGREE = 'L2026-12-29', $ = (i) => document.getElementById(i), APP = (/WeRoadLunch/.test(navigator.userAgent) && window.WeRoadApp) || null;   // 스낵·편의점 기사앱 안에서 열리면 쓰지 않음 (서버가 다름)
   const IOS = /iPhone|iPad/i.test(navigator.userAgent), AND = /Android/i.test(navigator.userAgent);
@@ -112,9 +116,12 @@
   let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { cfg = {}; }
   const save = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (e) { /* noop */ } };
   const kst = (o) => new Date(Date.now() + 9 * 3600e3 + (o || 0) * 864e5).toISOString().slice(0, 10);
+  const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10), dLbl = (d) => { const t = new Date(d + 'T00:00:00Z'); return `${t.getUTCMonth() + 1}/${t.getUTCDate()}(${'일월화수목금토'[t.getUTCDay()]})`; };   // 날짜 표시는 스낵·편의점 기사앱과 같게
   const hm = (t) => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' });
   const STAND = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)), TC = 'org.traccar.client://';
-  const M = { off: 0, foc: '', j: null, urls: {}, q: [], busy: {}, app: {}, web: { on: false, at: 0, err: '' } };
+  const PMAX = 10, M = { d: '', foc: '', j: null, urls: {}, q: [], busy: {}, app: {}, web: { on: false, at: 0, err: '' } };   // d = 보고 있는 날짜 ('' = 오늘)
+  const day = () => M.d || kst();
+  function setDay(d) { if (!/^\d{4}-\d\d-\d\d$/.test(d)) return; M.d = d === kst() ? '' : d; M.foc = ''; draw(); window.scrollTo(0, 0); return load(); }
 
   async function rpc(f, b) {
     let r; try { r = await fetch(SERVER + '/rest/v1/rpc/' + f, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); } catch (e) { const x = new Error('인터넷 연결을 확인해 주세요'); x.net = true; throw x; }
@@ -133,7 +140,7 @@
   }
   const me = (o) => ({ p_name: cfg.n, p_token: cfg.tok, ...o });
   const native = (k, ...a) => { try { if (APP && APP[k]) return APP[k](...a); } catch (e) { /* noop */ } };
-  function logout(msg) { if (msg) { native('stop'); webStop(); } else locOff(); cfg = { n: cfg.n, ph: cfg.ph, inst: cfg.inst, ios: cfg.ios, nav: cfg.nav }; save(); M.j = null; M.foc = ''; show('login'); $('p').value = cfg.ph || ''; $('l-e').hidden = !msg; $('l-e').textContent = msg || ''; }
+  function logout(msg) { if (msg) { native('stop'); webStop(); } else locOff(); cfg = { n: cfg.n, ph: cfg.ph, inst: cfg.inst, ios: cfg.ios, nav: cfg.nav }; save(); M.j = null; M.foc = ''; M.d = ''; show('login'); $('p').value = cfg.ph || ''; $('l-e').hidden = !msg; $('l-e').textContent = msg || ''; }
   function fail(e) { if (e.auth) return logout('다른 폰에서 로그인했거나 로그인이 풀렸어요. 다시 로그인해 주세요.'); $('m-e').hidden = false; $('m-e').textContent = e.message; }
   function show(v) { for (const x of ['inst', 'login', 'agree', 'ios', 'main']) $('v-' + x).hidden = x !== v; $('lo').hidden = v === 'login' || v === 'inst'; window.scrollTo(0, 0); }
 
@@ -155,12 +162,16 @@
 
   // 불러오기 — 마지막으로 받은 일정은 폰에 남겨 두어 지하에서도 보임
   async function load(first) {
-    const d = kst(M.off);
-    try { const j = await rpc('lunch_my_day', me({ p_d: d })); if (d !== kst(M.off)) return; M.j = j; M.at = Date.now(); if (!M.off) { cfg.j = j; save(); } $('m-e').hidden = true; }
-    catch (e) { if (e.auth) return logout('로그인이 풀렸어요. 다시 로그인해 주세요.'); if (!M.j && cfg.j && cfg.j.d === d) M.j = cfg.j; if (!M.j && first) { show('main'); $('go').textContent = '다시 시도'; } fail(e); }
+    const d = day();
+    try { const j = await rpc('lunch_my_day', me({ p_d: d })); if (d !== day()) return; M.j = j; M.at = Date.now(); if (!M.d) { cfg.j = j; save(); } seen(j); $('m-e').hidden = true; }
+    catch (e) { if (e.auth) return logout('로그인이 풀렸어요. 다시 로그인해 주세요.'); if (d !== day()) return; if ((!M.j || M.j.d !== d) && cfg.j && cfg.j.d === d) M.j = cfg.j; if (!M.j && first) { show('main'); $('go').textContent = '다시 시도'; } fail(e); }
     if (first && M.j) { $('i-cfg').href = `${TC}config?url=${encodeURIComponent(FN)}&id=${M.j.key}&accuracy=high&distance=100&heartbeat=300&buffer=true&stop_detection=true`; show(!asked() ? 'agree' : IOS && agreed() && !cfg.ios ? 'ios' : 'main'); if (running() && agreed()) track(); }
     draw(); sign();
   }
+  // 일정 변경 안내: 한 번 본 날짜의 일정이 바뀌면 [확인]을 누를 때까지 보여줌 (오늘 이후만, 폰에 기억)
+  const sig = (j) => Object.fromEntries(j.stops.filter((s) => !s.gone).map((s) => [s.k, JSON.stringify([s.tm, s.addr, s.items])]));
+  function seen(j) { const a = cfg.seen || {}, t = kst(); for (const d in a) if (d < t) delete a[d]; if (j.d >= t && !a[j.d] && j.stops.length) a[j.d] = sig(j); cfg.seen = a; save(); }
+  function changed(j) { const o = (cfg.seen || {})[j.d]; if (!o) return ''; const n = sig(j), A = Object.keys(n).filter((k) => !(k in o)).length, D = Object.keys(o).filter((k) => !(k in n)).length, C = Object.keys(n).filter((k) => k in o && o[k] !== n[k]).length; return [A && `추가 ${A}곳`, D && `빠짐 ${D}곳`, C && `내용 바뀜 ${C}곳`].filter(Boolean).join(' · '); }
   async function sign() {
     const ids = ((M.j && M.j.stops) || []).flatMap((s) => s.ph.map((p) => p.id)).filter((i) => !M.urls[i]); if (!ids.length) return;
     try { const r = await fetch(FN, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'sign', ids, name: cfg.n, token: cfg.tok }) }); const j = await r.json(); if (j.ok) { Object.assign(M.urls, j.urls); draw(); } } catch (e) { /* 사진 미리보기 없이 */ }
@@ -170,22 +181,23 @@
   const pend = (s) => M.q.filter((x) => x.d === M.j.d && x.k === s.k && x.n === cfg.n), isDone = (s) => s.ph.length + pend(s).length > 0;
   // 화면마다 큰 버튼은 하나: 운행 시작 → 사진 찍기(지금 갈 곳) → 운행 종료
   function draw() {
-    if (!M.j) return; const on = running(), ended = !!(M.j.run && M.j.run.end), st = M.j.stops, lv = st.filter((s) => !s.gone || isDone(s)), dn = lv.filter(isDone).length, today = !M.off;
+    if (!M.j) return; const on = running(), ended = !!(M.j.run && M.j.run.end), dd = day(), wait = M.j.d !== dd, st = wait ? [] : M.j.stops, lv = st.filter((s) => !s.gone || isDone(s)), dn = lv.filter(isDone).length, today = !M.d;
+    $('dbl').innerHTML = `${dLbl(dd)}${today ? ' <small>오늘</small>' : ''}`; if ($('dbi').value !== dd) $('dbi').value = dd;
     if (!st.some((s) => s.k === M.foc)) M.foc = '';
-    const nx = st.find((s) => !s.gone && !isDone(s)), cur = on && today ? st.find((s) => s.k === M.foc) || nx : null, go = $('go'), row = (s) => `<button class="row ${s.kind}${isDone(s) ? ' d' : ''}" data-f="${esc(s.k)}"${on && today ? '' : ' disabled'}><span class="kd">${KD[s.kind]}</span><time>${esc(s.tm || '')}</time><span class="n">${esc(s.co)}</span>${isDone(s) ? '<span class="ck">✓</span>' : ''}</button>`;
-    let h = ''; const rest = st.filter((s) => !isDone(s) && !s.gone && s !== cur), done = st.filter((s) => isDone(s) && s !== cur);
+    const nx = st.find((s) => !s.gone && !isDone(s)), cur = on && today ? st.find((s) => s.k === M.foc) || nx : null, go = $('go'), row = (s) => `<button class="row ${s.kind}${isDone(s) ? ' d' : ''}" data-f="${esc(s.k)}"><span class="kd">${KD[s.kind]}</span><time>${esc(s.tm || '')}</time><span class="n">${esc(s.co)}</span>${isDone(s) ? '<span class="ck">✓</span>' : ''}</button>`;
+    const ch = wait ? '' : changed(M.j); let h = ch ? `<div class="chg" role="status"><span><b>일정이 바뀌었어요</b><br>${ch}</span><button data-a="seen">확인</button></div>` : ''; const rest = st.filter((s) => !isDone(s) && !s.gone && s !== cur), done = st.filter((s) => isDone(s) && s !== cur);
     if (on && today) {
       const l = locState(); h += `<div class="strip"><i class="dot ${l.ok ? 'on' : 'w'}"></i><span>${esc(l.t)}</span>${l.fix ? `<a class="g" ${l.fix}>위치 켜기</a>` : ''}${nx ? '<button class="g" data-a="end">운행 종료</button>' : ''}</div><div class="pg" role="img" aria-label="${lv.length}곳 중 ${dn}곳 완료"><i style="width:${lv.length ? dn / lv.length * 100 : 0}%"></i></div>`;
       h += cur ? card(cur) : `<div class="big"><h1>${lv.length ? '모두 끝났어요' : '오늘 일정이 아직 없어요'}</h1><p>${lv.length ? '아래 [운행 종료]를 눌러 주세요' : '일정이 올라오면 여기에 보여요'}</p></div>`;
     } else {
       const it = M.app.running ? '' : ended && today && IOS && cfg.ios === true ? `<p><a style="color:#A9C1FF" href="${TC}action/stop">위치 앱이 아직 켜져 있으면 끄기</a></p>` : '';
-      h += `<div class="big"><h1>${!today ? '내일' : ended ? '수고하셨어요' : `${esc(cfg.n)} 기사님`}</h1><p>${ended && today ? `${hm(M.j.run.start)} ~ ${hm(M.j.run.end)} · ${dn}곳 완료` : lv.length ? `${today ? '오늘 ' : ''}<b>${lv.length}곳</b> · 첫 일정 ${esc(lv[0].tm || '')}${bagAll(st) ? `<br>가방 모두 <b>${esc(bagAll(st))}</b>` : ''}` : `${today ? '오늘' : '내일'} 일정이 아직 없어요`}</p>${it}</div>`;
+      h += `<div class="big"><h1>${!today ? dLbl(dd) : ended ? '수고하셨어요' : `${esc(cfg.n)} 기사님`}</h1><p>${ended && today ? `${hm(M.j.run.start)} ~ ${hm(M.j.run.end)} · ${dn}곳 완료` : lv.length ? `${today ? '오늘 ' : ''}<b>${lv.length}곳</b> · 첫 일정 ${esc(lv[0].tm || '')}${bagAll(st) ? `<br>가방 모두 <b>${esc(bagAll(st))}</b>` : ''}` : wait ? '불러오는 중…' : `${today ? '오늘' : '이 날은'} 일정이 ${today ? '아직 ' : ''}없어요`}</p>${it}${!wait && M.j.next && !lv.length ? `<button class="lnk" data-go="${M.j.next}">다음 일정 ${dLbl(M.j.next)} 보기</button>` : ''}</div>`;
     }
-    if (rest.length) h += `<h2>${cur ? `남은 곳 ${rest.length}` : `${rest.length}곳`}</h2>${rest.map(row).join('')}`;
-    if (done.length) h += `<details style="margin-top:18px"${M.op ? ' open' : ''} id="dn"><summary style="font-size:16px;color:var(--sub);font-weight:700;padding:8px 0">완료 ${done.length}곳</summary>${done.map(row).join('')}</details>`;
+    if (rest.length) h += `<h2>${cur ? `남은 곳 ${rest.length}` : `${rest.length}곳`}</h2>${rest.map((s) => (!cur && s.k === M.foc ? card(s, true) : row(s))).join('')}`;
+    if (done.length) h += `<details style="margin-top:18px"${M.op ? ' open' : ''} id="dn"><summary style="font-size:16px;color:var(--sub);font-weight:700;padding:8px 0">완료 ${done.length}곳</summary>${done.map((s) => (!cur && s.k === M.foc ? card(s, true) : row(s))).join('')}</details>`;
     const sc = window.scrollY; $('body').innerHTML = h; window.scrollTo(0, sc); if ($('dn')) $('dn').ontoggle = () => { M.op = $('dn').open; };
-    $('ft').innerHTML = `${on && today ? '' : `<button class="lnk" data-d="${today ? 1 : 0}">${today ? '내일 일정 보기' : '오늘 일정 보기'}</button>`}${ended && today ? '<button class="lnk" data-a="again">다시 운행 시작</button>' : ''}<button class="lnk" data-a="agree">위치정보 동의 관리</button>${NAVS[cfg.nav] ? '<button class="lnk" data-a="nav">내비 앱 바꾸기</button>' : ''}${IOS && agreed() ? '<button class="lnk" data-a="ios">위치 설정</button>' : ''}`;
-    const full = cur && cur.ph.length + pend(cur).length >= 5; M.act = !today ? 'today' : cur ? (full ? 'next' : 'cam') : on ? 'end' : ended ? '' : 'start'; M.cur = cur ? cur.k : '';
+    $('ft').innerHTML = `${ended && today ? '<button class="lnk" data-a="again">다시 운행 시작</button>' : ''}<button class="lnk" data-a="agree">위치정보 동의 관리</button>${NAVS[cfg.nav] ? '<button class="lnk" data-a="nav">내비 앱 바꾸기</button>' : ''}${IOS && agreed() ? '<button class="lnk" data-a="ios">위치 설정</button>' : ''}`;
+    const full = cur && cur.ph.length + pend(cur).length >= PMAX; M.act = !today ? 'today' : cur ? (full ? 'next' : 'cam') : on ? 'end' : ended ? '' : 'start'; M.cur = cur ? cur.k : '';
     go.hidden = !M.act; go.className = 'btn' + (cur ? ` c ${cur.kind}` : ''); go.textContent = { today: '오늘 일정으로', cam: cur && (isDone(cur) ? '사진 더 찍기' : KD[cur.kind] + ' 사진 찍기'), next: '다음 곳으로', end: '운행 종료', start: '운행 시작' }[M.act] || '';
   }
   // 가방 합계: 숫자는 더하고('2, 1' = 3), '빈가방' 같은 글자는 그대로 붙임. 수량이 빈 줄이 있으면 틀린 합계가 되므로 보여주지 않음
@@ -220,11 +232,11 @@
     if (o.np) return navPick(cs(o.np)); if (o.nx) return $('dlg').close();
     const s = cs(o.navGo); if (!s) return; if (!NAVS[cfg.nav]) { e.preventDefault(); return navPick(s); } navWait(s);
   });
-  function card(s) {
+  function card(s, ro) {   // ro = 미리보기 (다른 날짜 · 운행 전): 사진 단추 없이 내용만
     const q = pend(s), d = isDone(s), tt = s.items.length > 1 || /[,+/]/.test((s.items[0] || {}).q || '') ? bags(s.items) : '';
     return `<article class="now ${s.kind}"><div class="h"><span class="kd">${KD[s.kind]}</span><span class="t">${esc(s.tm || '')}</span>${d ? '<span>✓ 완료</span>' : ''}</div><div class="co">${esc(s.co)}</div><div class="ad">${esc(s.addr)}</div>
-      <div class="sm">${s.addr ? `<a href="${NAVS[cfg.nav] ? esc(navUrl(cfg.nav, s)) : '#'}" data-nav-go="${esc(s.k)}">길 안내</a>` : ''}${d ? '<button data-a="next">다음 곳으로</button>' : `<button data-alb="${esc(s.k)}">앨범</button>`}</div>
-      ${s.items.some((i) => i.q) ? `<ul class="it">${s.items.map((i) => `<li><span>${esc(i.t)}</span><b>${esc(i.q)}</b></li>`).join('')}${tt ? `<li class="tt"><span>합계</span><b>${esc(tt)}</b></li>` : ''}</ul>` : ''}
+      <div class="sm">${s.addr ? `<a href="${NAVS[cfg.nav] ? esc(navUrl(cfg.nav, s)) : '#'}" data-nav-go="${esc(s.k)}">길 안내</a>` : ''}${ro ? '<button data-a="next0">접기</button>' : d ? '<button data-a="next">다음 곳으로</button>' : `<button data-alb="${esc(s.k)}">앨범</button>`}</div>
+      ${s.items.some((i) => i.q || i.m) ? `<ul class="it">${s.items.map((i) => `<li><span>${esc(i.t)}</span><b>${esc(i.q)}</b></li>${i.m ? `<li class="ml"><ul class="mn" aria-label="메뉴">${i.m.map((m) => `<li><span>${esc(m.n)}</span><b>${esc(m.c)}</b></li>`).join('')}</ul></li>` : ''}`).join('')}${tt ? `<li class="tt"><span>합계</span><b>${esc(tt)}</b></li>` : ''}</ul>` : ''}
       ${d ? `<div class="ph">${s.ph.map((p) => `<button data-ph="${p.id}" aria-label="사진 크게 보기">${M.urls[p.id] ? `<img src="${esc(M.urls[p.id])}" alt="">` : '사진'}</button>`).join('')}${q.map((x) => `<button class="q" disabled><img src="${x.url}" alt=""></button>`).join('')}</div>` : ''}</article>`;
   }
   const toast = (t) => { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 2200); };
@@ -259,12 +271,12 @@
   async function punch(kind) {
     $('go').disabled = true;
     try { const out = kind === 'out'; if (out && !APP) await webSend(); M.j.run = await rpc('lunch_punch', me({ p_kind: kind })); if (out) { native('stop'); webStop(); } M.foc = ''; $('m-e').hidden = true; window.scrollTo(0, 0); if (!out) track(); draw(); if (agreed() && useTC()) location.href = TC + (out ? 'action/stop' : 'action/start');   // 위치 앱이 잠깐 열림 → 왼쪽 위 [위로드 런치]로 돌아옴
-      if (M.off) { M.off = 0; await load(); } } catch (e) { fail(e); }
+      if (M.d) { M.d = ''; await load(); } } catch (e) { fail(e); }
     $('go').disabled = false;
   }
   async function endRun() { const n = M.j.stops.filter((s) => !s.gone && !isDone(s)).length; if (n && !(await ask(`사진이 없는 곳이 ${n}곳 있어요. 그래도 운행을 종료할까요?`, '운행 종료'))) return; punch('out'); }
   const nextStop = () => { M.foc = ''; draw(); window.scrollTo(0, 0); };
-  $('go').onclick = () => { if (!M.j) return load(true); switch (M.act) { case 'today': M.off = 0; return load(); case 'cam': return pickFile('f-cam', M.cur); case 'next': return nextStop(); case 'end': return endRun(); case 'start': return punch('in'); } };
+  $('go').onclick = () => { if (!M.j) return load(true); switch (M.act) { case 'today': return setDay(kst()); case 'cam': return pickFile('f-cam', M.cur); case 'next': return nextStop(); case 'end': return endRun(); case 'start': return punch('in'); } };
   const ask = (t, y) => new Promise((ok) => { const d = $('dlg'); d.innerHTML = `<div class="sum"><p>${esc(t)}</p><div class="ac"><button data-v="">취소</button><button class="p" style="background:var(--go)" data-v="1">${esc(y)}</button></div></div>`; d.onclose = () => { d.onclose = null; ok(d.returnValue === '1'); }; d.returnValue = ''; d.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => d.close(b.dataset.v); }); d.showModal(); });
 
   // 사진: 줄여서 폰에 먼저 저장 → 전송. 지하에서 실패해도 남아 있다가 다시 보냄
@@ -280,10 +292,11 @@
   const pickFile = (id, k) => { pk = { k, d: M.j.d }; $(id).value = ''; $(id).click(); };
   async function picked(e) {
     const fs = [...e.target.files], { k, d } = pk || {}, st = M.j && M.j.d === d && M.j.stops.find((s) => s.k === k); e.target.value = ''; let ok = 0; if (!st) return;
-    for (const f of fs.slice(0, Math.max(0, 5 - st.ph.length - pend(st).length))) { try { const b = await shrink(f), x = { id: uid(), n: cfg.n, d, k, b: await b.arrayBuffer() }; try { await idb('readwrite', (s) => s.put(x)); } catch (er) { /* 저장 공간 없음 → 바로 전송만 */ } M.q.push({ ...x, url: URL.createObjectURL(b) }); ok++; } catch (er) { fail(er); } }
+    for (const f of fs.slice(0, Math.max(0, PMAX - st.ph.length - pend(st).length))) { try { const b = await shrink(f), x = { id: uid(), n: cfg.n, d, k, b: await b.arrayBuffer() }; try { await idb('readwrite', (s) => s.put(x)); } catch (er) { /* 저장 공간 없음 → 바로 전송만 */ } M.q.push({ ...x, url: URL.createObjectURL(b) }); ok++; } catch (er) { fail(er); } }
     if (ok) { toast(`✓ ${st.co} ${KD[st.kind]} 완료`); M.foc = ''; draw(); window.scrollTo(0, 0); }   // 찍으면 바로 다음 곳으로
     flush();
   }
+  $('dbi').onchange = (e) => { if (e.target.value) setDay(e.target.value); else draw(); };
   $('f-cam').onchange = picked; $('f-alb').onchange = picked;
   let flushing = false;
   async function flush() {
@@ -296,22 +309,22 @@
       else { $('m-e').hidden = true; const s = M.j && M.j.d === x.d && M.j.stops.find((y) => y.k === x.k); if (s) s.ph.push({ id: j.id, at: new Date().toISOString() }); M.urls[j.id] = x.url; }
       did = true; M.q = M.q.filter((y) => y.id !== x.id); try { await idb('readwrite', (s) => s.delete(x.id)); } catch (e) { /* noop */ } draw();
     } } finally { flushing = false; }
-    if (did && !M.off && M.j) { cfg.j = M.j; save(); }
+    if (did && !M.d && M.j && M.j.d === kst()) { cfg.j = M.j; save(); }
   }
   document.addEventListener('click', async (e) => {
     const l = e.target.closest('[data-l]'); if (l) { e.preventDefault(); return l.dataset.l === 'perm' ? native('openSettings') : track(); }
     const t = e.target.closest('button'); if (!t) return;
-    if (t.dataset.f) { M.foc = t.dataset.f; draw(); sign(); window.scrollTo(0, 0); return; }
+    if (t.dataset.f) { M.foc = t.dataset.f; draw(); sign(); if (running() && !M.d) window.scrollTo(0, 0); else { const c = document.querySelector('.now'); if (c) c.scrollIntoView({ block: 'start' }); } return; }
     if (t.dataset.alb) return pickFile('f-alb', t.dataset.alb);
-    if (t.dataset.d) { M.off = +t.dataset.d; return load(); }
-    if (t.dataset.a) return ({ end: endRun, again: () => punch('in'), next: nextStop, agree: () => show('agree'), ios: () => show('ios'), nav: () => navPick(), skip: () => { cfg.inst = 1; save(); first(); } })[t.dataset.a]();
+    if (t.dataset.d) return setDay(addD(day(), +t.dataset.d)); if (t.dataset.go) return setDay(t.dataset.go);
+    if (t.dataset.a) return ({ end: endRun, again: () => punch('in'), next: nextStop, next0: () => { M.foc = ''; draw(); }, seen: () => { cfg.seen[M.j.d] = sig(M.j); save(); draw(); }, agree: () => show('agree'), ios: () => show('ios'), nav: () => navPick(), skip: () => { cfg.inst = 1; save(); first(); } })[t.dataset.a]();
     if (t.dataset.ph) { const id = t.dataset.ph, d = $('dlg'); d.onclose = null; d.innerHTML = `${M.urls[id] ? `<img src="${esc(M.urls[id])}" alt="올린 사진">` : ''}<div class="dl"><button class="btn g" id="d-x">지우기</button><button class="btn" id="d-c">닫기</button></div>`; d.showModal(); $('d-c').onclick = () => d.close();
       $('d-x').onclick = async () => { $('d-x').disabled = true; try { const r = await fetch(FN, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'del', id, name: cfg.n, token: cfg.tok }) }), j = await r.json(); if (!j.ok) throw new Error(j.error || '지우지 못했어요'); d.close(); await load(); } catch (x) { d.close(); fail(x); } }; }
   });
 
   // 새 버전이면 새로 고침 (사진을 보내는 중이 아닐 때)
   setInterval(async () => { if (document.hidden || M.q.length || $('dlg').open) return; try { const m = (await (await fetch('app.html?v=' + Date.now(), { cache: 'no-store' })).text()).match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) location.reload(); } catch (e) { /* noop */ } }, 600000);
-  setInterval(() => { if (!document.hidden && cfg.tok && !$('v-main').hidden) { if (kst(M.off) !== (M.j || {}).d || Date.now() - (M.at || 0) > 55000) load(); flush(); webSend(); appSt(); } }, 60000);
+  setInterval(() => { if (!document.hidden && cfg.tok && !$('v-main').hidden) { if (day() !== (M.j || {}).d || Date.now() - (M.at || 0) > 55000) load(); flush(); webSend(); appSt(); } }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && cfg.tok) { if (watch != null) wakeOn(); load(); flush(); appSt(); } });
   window.addEventListener('online', () => { flush(); webSend(); });
   (async () => {
